@@ -92,14 +92,14 @@ Legacy combined `report.md` files (Part 1 + Part 2 in one file) are still suppor
 
 Use the **Assignments / Capture the Flag** switch in the sidebar to enter CTF mode. The server loads the question bank at startup; answers and hints are never sent to the browser before reveal.
 
-- Each question is stored under `tickets/ctf/qNNN/` (`.ctf`, `.status`, and optionally `report.md`, `.spl`, `screenshots/`) and auto-commits and pushes like any other ticket. No empty `report.md` is created or pushed unless you add a report.
+- Each question is stored under `tickets/ctf/qNNN/` (`.ctf`, `.status`, and optionally `report.md`, `.spl`, `screenshots/`) and auto-commits and pushes to the `writeups` repo on every save, including unsolved questions. No empty `report.md` is created or pushed unless you add a report.
 - Flags are matched exactly (case-sensitive) against `ctf_answers.csv`. The report is optional: submitting a correct flag alone awards the base points, regardless of hints revealed.
 - Hints are free, revealed one at a time in order, and never deduct points or require an earned balance. The sidebar and write-up scoreboard show **Solved points** and hints revealed, and the sidebar filters questions by **All / Unsolved / Solved**.
 - To earn the 5-point technique bonus, write an SPL query or a description of the technique in the report before submitting the flag. Solving locks the report; Reset clears that question's progress.
 
 ## Auto-generated write-ups
 
-Two portfolio write-ups are regenerated in the `../writeups` repo on every ticket action and committed with the change. Only closed assignments and solved CTF questions are published there; open ones are left out of both the write-ups and the mirrored evidence files:
+Two portfolio write-ups are regenerated in the `../writeups` repo on every ticket action and committed with the change. Only closed assignments and solved CTF questions appear in the write-up text; open assignments are left out of both the write-ups and mirrored evidence, while all saved CTF evidence is mirrored to `splunkbotsv3/ctf/` immediately:
 
 - `splunktutorial/tutorial-write-up.md` — assignment progress plus a deep dive for every assignment: SPL, query explanation, findings, verdict/limitations, recommendations, and all screenshots.
 - `splunkbotsv3/botsv3-write-up.md` — CTF scoreboard (solved points), solved notes, and hints revealed.

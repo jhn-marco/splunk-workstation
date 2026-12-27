@@ -95,6 +95,10 @@ func TestPortfolioAutoSync(t *testing.T) {
 		"splunkbotsv3/ctf/q200/.ctf",
 		"splunkbotsv3/ctf/q200/.status",
 		"splunkbotsv3/ctf/q200/screenshots/01.png",
+		"splunkbotsv3/ctf/q201/report.md",
+		"splunkbotsv3/ctf/q201/query.spl",
+		"splunkbotsv3/ctf/q201/.ctf",
+		"splunkbotsv3/ctf/q201/.status",
 		"splunkbotsv3/questions.csv",
 	}
 	for _, rel := range wantFiles {
@@ -106,10 +110,6 @@ func TestPortfolioAutoSync(t *testing.T) {
 		"splunktutorial/assignments/level-01/a01-inventory/scratch.txt",
 		"splunktutorial/assignments/level-01/a02-open/assignment.md",
 		"splunktutorial/assignments/level-01/a02-open/report.md",
-		"splunkbotsv3/ctf/q201/report.md",
-		"splunkbotsv3/ctf/q201/query.spl",
-		"splunkbotsv3/ctf/q201/.ctf",
-		"splunkbotsv3/ctf/q201/.status",
 	} {
 		if _, err := os.Stat(filepath.Join(portfolio, filepath.FromSlash(rel))); !os.IsNotExist(err) {
 			t.Errorf("unexpected unpublished file %s", rel)
@@ -259,6 +259,112 @@ func TestGitCommitTicketPushesBothRepos(t *testing.T) {
 	}
 	if out, err := exec.Command("git", "-C", portfolioRemote, "log", "--oneline", "main").CombinedOutput(); err != nil || !strings.Contains(string(out), "A01: update") {
 		t.Errorf("portfolio remote did not get update commit: %q, err = %v", out, err)
+	}
+}
+
+func TestGitCommitTicketCTFAutoSync(t *testing.T) {
+	root := t.TempDir()
+	working := filepath.Join(root, "workspace")
+	portfolio := filepath.Join(root, "writeups")
+	workingRemote := filepath.Join(root, "working-remote.git")
+	portfolioRemote := filepath.Join(root, "portfolio-remote.git")
+	for _, repo := range []struct{ dir, remote string }{{working, workingRemote}, {portfolio, portfolioRemote}} {
+		if err := os.MkdirAll(repo.dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		gitCmd(t, root, "init", "--bare", "-b", "main", repo.remote)
+		gitCmd(t, repo.dir, "init", "-b", "main")
+		gitCmd(t, repo.dir, "remote", "add", "origin", repo.remote)
+		writeTestFile(t, filepath.Join(repo.dir, "README.md"), "init\n")
+		gitCmd(t, repo.dir, "add", "README.md")
+		gitCmd(t, repo.dir, "commit", "-m", "init")
+	}
+	writeTestFile(t, filepath.Join(working, ".gitignore"), "tickets/**\n")
+	gitCmd(t, working, "add", ".gitignore")
+	gitCmd(t, working, "commit", "-m", "ignore tickets")
+
+	tickets := filepath.Join(working, "tickets")
+	q1 := filepath.Join(tickets, "ctf", "q1")
+	writeTestFile(t, filepath.Join(q1, "report.md"), "# PART 2: INVESTIGATION REPORT\n\n## 5. Findings\nUnsolved draft.\n")
+	writeTestFile(t, filepath.Join(q1, "query.spl"), "index=botsv3\n")
+	writeTestFile(t, filepath.Join(q1, "screenshots", "01.png"), "png")
+	writeTestFile(t, filepath.Join(q1, ".ctf"), `{"number":"1","hintsUsed":1}`)
+	writeTestFile(t, filepath.Join(q1, ".status"), `{"status":"open"}`)
+	questionsSrc := filepath.Join(root, "ctf_questions.csv")
+	writeTestFile(t, questionsSrc, "_key,Number,Question\n,1,Prompt\n")
+
+	before, err := exec.Command("git", "-C", working, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(Config{
+		TicketsDir:           tickets,
+		TicketsRepo:          working,
+		PortfolioDir:         portfolio,
+		PortfolioTemplateDir: repoPath("docs", "templates", "portfolio"),
+		CTFQuestionsSrc:      questionsSrc,
+	})
+	a.ctf = testCTFBank(t)
+
+	if warn := a.gitCommitTicket(q1, "CTF 1: save report"); warn != "" {
+		t.Fatalf("CTF gitCommitTicket: %s", warn)
+	}
+	after, err := exec.Command("git", "-C", working, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(before) != string(after) {
+		t.Errorf("workspace HEAD changed for CTF save: %q -> %q", before, after)
+	}
+	treeOut, err := exec.Command("git", "-C", working, "ls-tree", "-r", "--name-only", "HEAD").CombinedOutput()
+	if err != nil {
+		t.Fatalf("workspace ls-tree: %v", err)
+	}
+	if strings.Contains(string(treeOut), "tickets/ctf") {
+		t.Errorf("workspace repo tracked CTF data:\n%s", treeOut)
+	}
+	for _, rel := range []string{
+		"splunkbotsv3/ctf/q1/report.md",
+		"splunkbotsv3/ctf/q1/query.spl",
+		"splunkbotsv3/ctf/q1/screenshots/01.png",
+		"splunkbotsv3/ctf/q1/.ctf",
+		"splunkbotsv3/ctf/q1/.status",
+	} {
+		if _, err := os.Stat(filepath.Join(portfolio, filepath.FromSlash(rel))); err != nil {
+			t.Errorf("missing %s in portfolio: %v", rel, err)
+		}
+	}
+	logOut, err := exec.Command("git", "-C", portfolioRemote, "log", "--oneline", "main").CombinedOutput()
+	if err != nil || !strings.Contains(string(logOut), "CTF 1: save report") {
+		t.Errorf("portfolio remote log = %q, err = %v", logOut, err)
+	}
+
+	// A reset prunes old evidence and pushes the fresh open status.
+	for _, p := range []string{"report.md", "query.spl", ".ctf"} {
+		if err := os.Remove(filepath.Join(q1, p)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.RemoveAll(filepath.Join(q1, "screenshots")); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, filepath.Join(q1, ".status"), `{"status":"open"}`)
+	if warn := a.gitCommitTicket(q1, "CTF 1: reset"); warn != "" {
+		t.Fatalf("CTF reset gitCommitTicket: %s", warn)
+	}
+	for _, rel := range []string{
+		"splunkbotsv3/ctf/q1/report.md",
+		"splunkbotsv3/ctf/q1/query.spl",
+		"splunkbotsv3/ctf/q1/screenshots/01.png",
+		"splunkbotsv3/ctf/q1/.ctf",
+	} {
+		if _, err := os.Stat(filepath.Join(portfolio, filepath.FromSlash(rel))); !os.IsNotExist(err) {
+			t.Errorf("stale file %s still in portfolio after reset", rel)
+		}
+	}
+	logOut, err = exec.Command("git", "-C", portfolioRemote, "log", "--oneline", "main").CombinedOutput()
+	if err != nil || !strings.Contains(string(logOut), "CTF 1: reset") {
+		t.Errorf("portfolio remote log after reset = %q, err = %v", logOut, err)
 	}
 }
 

@@ -131,7 +131,7 @@ func (a *App) syncPortfolioLocked(message string) string {
 	if err := mirrorTicketEvidence(a.cfg.TicketsDir, assignDir, "level-", isAssignmentEvidence, isAssignmentPublished); err != nil {
 		return "portfolio auto-sync failed: " + err.Error()
 	}
-	if err := mirrorTicketEvidence(filepath.Join(a.cfg.TicketsDir, "ctf"), ctfDir, "", isCTFEvidence, isCTFSolved); err != nil {
+	if err := mirrorTicketEvidence(filepath.Join(a.cfg.TicketsDir, "ctf"), ctfDir, "", isCTFEvidence, nil); err != nil {
 		return "portfolio auto-sync failed: " + err.Error()
 	}
 
@@ -195,14 +195,10 @@ func isAssignmentPublished(dir string) bool {
 	return readStatus(dir).Status == "closed"
 }
 
-func isCTFSolved(dir string) bool {
-	return strings.TrimSpace(readCTFProgress(dir, "").SolvedAt) != ""
-}
-
 // mirrorTicketEvidence copies allowlisted files from the top-level folders of
 // ticketsDir that match prefix ("level-" or "ctf"), and removes destination
 // files that no longer exist in the source. Only folders accepted by publish
-// are mirrored; open assignments and unsolved CTF questions are left out.
+// are mirrored; when publish is nil every folder is mirrored.
 // Paths under dstRoot mirror the relative paths under srcRoot (e.g.
 // level-01/a01-.../report.md).
 func mirrorTicketEvidence(srcRoot, dstRoot, prefix string, allowed func(string) bool, publish func(string) bool) error {

@@ -70,6 +70,8 @@ func (a *App) gitCommitTicket(ticketDir, message string) string {
 	if a.cfg.TicketsRepo == "" {
 		return "git repo not found for the tickets folder"
 	}
+	a.gitMu.Lock()
+	defer a.gitMu.Unlock()
 	// The workspace repo tracks only ticket assignment briefs; generated
 	// reports, SPL files, screenshots, and status files live in the public
 	// writeups repo. Stage assignment.md explicitly instead of the whole
@@ -87,19 +89,25 @@ func (a *App) gitCommitTicket(ticketDir, message string) string {
 		addArgs = append(addArgs, "add", "--", rel)
 	} else if os.IsNotExist(err) {
 		// A deleted ticket has no assignment file; stage only deletions of
-		// already-tracked files under the ticket folder.
+		// already-tracked files under the ticket folder. Generated-only
+		// folders such as CTF questions have no tracked files, so there is
+		// nothing to stage in this repo; skip straight to the portfolio sync.
 		rel, err := a.relToRepo(ticketDir)
 		if err != nil {
 			return "auto-commit skipped: " + err.Error()
+		}
+		tracked, err := exec.Command("git", "-C", a.cfg.TicketsRepo, "ls-files", "--", rel).Output()
+		if err != nil {
+			return "git ls-files failed: " + err.Error()
+		}
+		if strings.TrimSpace(string(tracked)) == "" {
+			return a.syncPortfolioLocked(message)
 		}
 		paths = append(paths, rel)
 		addArgs = append(addArgs, "add", "-u", "--", rel)
 	} else {
 		return "auto-commit skipped: could not inspect assignment brief"
 	}
-
-	a.gitMu.Lock()
-	defer a.gitMu.Unlock()
 
 	add := exec.Command("git", addArgs...)
 	if out, err := add.CombinedOutput(); err != nil {
