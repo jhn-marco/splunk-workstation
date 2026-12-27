@@ -20,6 +20,7 @@ COPY --from=build /src/docs/templates ./docs/templates
 COPY --from=build /src/data ./data
 COPY --from=build /src/ctf ./ctf
 COPY --from=build /src/tickets ./tickets
+COPY --from=build /src/lab/tutorialdata.zip ./lab/tutorialdata.zip
 RUN mkdir -p /writeups && chown -R app:app /app /writeups
 
 ENV TICKETS_DIR=/app/tickets \

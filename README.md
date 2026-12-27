@@ -1,6 +1,6 @@
-# splunk-investigation-reports
+# splunk-workspace
 
-A local, zero-dependency Go + JavaScript workspace for writing Splunk investigation reports and practicing BOTSv3 Capture the Flag challenges. Tickets and CTF progress are stored as plain markdown/JSON files and automatically committed and pushed to Git.
+A local, zero-dependency Go + JavaScript workspace for writing Splunk investigation reports and practicing BOTSv3 Capture the Flag challenges, plus the Splunk lab environment that backs it. Tickets and CTF progress are stored as plain markdown/JSON files and automatically committed and pushed to Git.
 
 ## Write-ups & public portfolio
 
@@ -42,6 +42,7 @@ docs/                 generated write-ups, templates, architecture notes
 ctf/                  BOTSv3 CTF question, answer, and hint CSVs (default bank)
 data/                 example assignment brief markdown
 tickets/              investigation tickets (level-01..05) and CTF progress (ctf/)
+lab/                  Splunk lab apps (BOTSv3) and tutorialdata.zip
 ```
 
 ## Running
@@ -59,7 +60,7 @@ Then open `http://127.0.0.1:8080`. Environment variables:
 - `CTF_CONTENT_DIR` — folder with `ctf_questions.csv`, `ctf_answers.csv`, `ctf_hints.csv`
 - `PORT` — listen port (default `8080`)
 - `PORTFOLIO_DIR` — public portfolio repo (default `../writeups`, created automatically at startup if missing); disable with `PORTFOLIO_AUTO_SYNC=0`
-- `PORTFOLIO_TEMPLATES`, `TUTORIAL_DATA`, `CTF_QUESTIONS_CSV` — override portfolio viewer/README template dir, `tutorialdata.zip`, and `ctf_questions.csv` sources
+- `PORTFOLIO_TEMPLATES`, `TUTORIAL_DATA`, `CTF_QUESTIONS_CSV` — override portfolio viewer/README template dir, `tutorialdata.zip`, and `ctf_questions.csv` sources (`tutorialdata.zip` defaults to `lab/tutorialdata.zip`; `SPLUNK_DOCKER_LAB_DIR` is still supported)
 
 The app loads CTF content from `CTF_CONTENT_DIR` if set, otherwise `ctf/` (BOTSv3 question/answer/hint CSVs) or legacy `botsv3content/`.
 
@@ -69,7 +70,7 @@ The app loads CTF content from `CTF_CONTENT_DIR` if set, otherwise `ctf/` (BOTSv
 docker compose up --build
 ```
 
-Then open `http://127.0.0.1:8080`. The container mounts `./tickets` at `/app/tickets`, the workspace `.git` at `/app/.git`, your `~/.gitconfig` for commit identity, and the sibling `../writeups` at `/writeups`. The image includes Git and SSH for portfolio commits and pushes; `docker-compose.yml` mounts your `~/.ssh` folder so the container can push to GitHub. The image includes the `ctf/` CSV bank at `/app/ctf`; uncomment the `botsv3content/` mount only if you prefer a separate local bank. To build and run without Compose:
+This starts both services: the ticketing app at `http://127.0.0.1:8080` and the Splunk lab (BOTSv3) at `http://127.0.0.1:8000` (`Splunk_PASSWORD=changeme`). The ticketing container mounts `./tickets` at `/app/tickets`, the repo `.git` at `/app/.git`, your `~/.gitconfig` for commit identity, and the sibling `../writeups` at `/writeups`. The image includes Git and SSH for portfolio commits and pushes, `lab/tutorialdata.zip` for the portfolio dataset, and the `ctf/` CSV bank at `/app/ctf`. The Splunk service mounts `./lab/apps/botsv3` read-only and can take several minutes to become healthy. To build and run just the ticketing app without Compose:
 
 ```bash
 docker build -t splunk-ticketing .

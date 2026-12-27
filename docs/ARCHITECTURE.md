@@ -21,6 +21,7 @@
 - `docs/templates/` — write-up framing templates and the public portfolio viewer template.
 - `docs/templates/portfolio/` — public-facing `index.html` viewer, `README.md`, and intro/outro framing for the published writeups repo.
 - `ctf/` — real BOTSv3 question, answer, and hint CSVs loaded by default (`CTF_CONTENT_DIR=/app/ctf` in Docker).
+- `lab/` — Splunk lab assets: BOTSv3 apps (`lab/apps/`) and `lab/tutorialdata.zip` (default portfolio dataset, baked into the ticketing image).
 
 ## Request flow
 

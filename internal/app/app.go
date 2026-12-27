@@ -153,7 +153,7 @@ func resolvePortfolioConfig(cfg *Config) {
 	} else if v := expandHome(strings.TrimSpace(os.Getenv("SPLUNK_DOCKER_LAB_DIR"))); v != "" {
 		cfg.TutorialDataSrc = filepath.Join(v, "tutorialdata.zip")
 	} else if base != "" {
-		cfg.TutorialDataSrc = filepath.Join(parent, "splunk-docker-lab", "tutorialdata.zip")
+		cfg.TutorialDataSrc = filepath.Join(base, "lab", "tutorialdata.zip")
 	}
 
 	if v := expandHome(strings.TrimSpace(os.Getenv("CTF_QUESTIONS_CSV"))); v != "" {
@@ -212,7 +212,7 @@ func detectRepoRoot(dir string) (string, error) {
 
 func detectCodeRepoRoot() string {
 	// The code repo is the repo containing main.go; when run from the ticketing
-	// folder this resolves to the splunk-docker-lab repo root.
+	// folder this resolves to the combined workspace repo root.
 	root, err := detectRepoRoot(".")
 	if err != nil {
 		return ""
