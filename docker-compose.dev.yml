@@ -1,0 +1,14 @@
+# Development overlay: serve the UI and templates straight from the working
+# tree so edits show on browser refresh without rebuilding the image.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d ticketing
+#
+# Go source changes still require a rebuild; prod (plain docker-compose.yml)
+# keeps using the embedded assets.
+services:
+  ticketing:
+    environment:
+      WEB_DIR: /app/web
+    volumes:
+      - ./web:/app/web:ro
+      - ./docs/templates:/app/docs/templates:ro
