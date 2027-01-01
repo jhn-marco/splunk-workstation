@@ -83,9 +83,6 @@ function renderReport(ticket) {
 }
 
 function renderReportBlocks() {
-  const quickAdd = !locked
-    ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${BLOCK_PRESETS.map(p => `<button type="button" class="btn btn-sm" data-add-block="${p.type}">+ ${esc(p.label)}</button>`).join('')}</div>`
-    : '';
   let html = `
     <div class="report-section" style="padding:14px 20px;border-bottom:1px solid var(--border-light);background:var(--surface)">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
@@ -100,7 +97,6 @@ function renderReportBlocks() {
           <button type="button" class="btn btn-primary btn-sm" id="addBlockBtn" ${locked ? 'disabled' : ''}>Add section</button>
         </div>
       </div>
-      ${quickAdd}
     </div>`;
 
   if (!reportBlocks.length) {
@@ -622,9 +618,6 @@ function querySetBlock(blockIdx, set, i, total) {
 }
 
 function bindReportBlocks() {
-  document.querySelectorAll('[data-add-block]').forEach(btn => {
-    btn.onclick = () => addBlock(btn.dataset.addBlock);
-  });
   const addBlockBtn = $('addBlockBtn');
   if (addBlockBtn) addBlockBtn.onclick = () => addBlock($('addBlockType')?.value || 'custom');
 
