@@ -10,7 +10,7 @@ function writeupKindForMode() {
 
 function writeupTitle(kind) {
   if (kind === 'ctf') return 'CTF Write-up';
-  if (kind === 'reports') return 'Reports Write-up';
+  if (kind === 'reports') return 'IR Write-up';
   return 'Assignment Write-up';
 }
 
@@ -32,7 +32,7 @@ function prepareWriteupMarkdown(src) {
       return rel ? `[${text}](#ticket:${rel.replace(/\/[^/]*$/, '')})` : match;
     })
     .replace(/\[([^\]]+)\]\((?:CTF_WRITEUP\.md|\.\.\/splunkbotsv3\/botsv3-write-up\.md)\)/g, '[$1](#writeup:ctf)')
-    .replace(/\[([^\]]+)\]\((?:REPORTS_WRITEUP\.md|\.\.\/reports\/reports-write-up\.md)\)/g, '[$1](#writeup:reports)')
+    .replace(/\[([^\]]+)\]\((?:REPORTS_WRITEUP\.md|\.\.\/reports\/reports-write-up\.md|\.\.\/ir\/ir-writeup\.md)\)/g, '[$1](#writeup:reports)')
     .replace(/\[([^\]]+)\]\((?:WRITEUP\.md|\.\.\/splunktutorial\/tutorial-write-up\.md)\)/g, '[$1](#writeup:assignments)');
 }
 

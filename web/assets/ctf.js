@@ -222,7 +222,7 @@ async function openCTFQuestion(n) {
   $('emptyState').style.display = 'none';
   $('workspace').style.display = '';
   applyCTFReportVisibility();
-  $('breadcrumb').textContent = 'Capture the Flag / ' + series;
+  $('breadcrumb').textContent = 'CTF / ' + series;
   $('pageTitle').textContent = 'CTF ' + n + ' · ' + res.question.question.split('.')[0].slice(0, 90);
   $('statusPill').style.display = 'inline-flex';
   $('statusPill').className = 'status-pill ' + (locked ? 'closed' : 'open');

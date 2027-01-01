@@ -417,10 +417,10 @@ func TestHydrateTicketsFromPortfolio(t *testing.T) {
 	writeTestFile(t, filepath.Join(portfolio, "splunkbotsv3", "ctf", "q200", "report.md"), "# ctf report\n")
 	writeTestFile(t, filepath.Join(portfolio, "splunkbotsv3", "ctf", "q200", ".ctf"), `{"number":"200","hintsUsed":1}`)
 	writeTestFile(t, filepath.Join(portfolio, "splunkbotsv3", "ctf", "q200", ".status"), `{"status":"open"}`)
-	writeTestFile(t, filepath.Join(portfolio, "reports", "inc-01-bruteforce", "incident.md"), "| Incident ID | `INC-01` |\n| Incident Title | `Brute Force` |\n")
-	writeTestFile(t, filepath.Join(portfolio, "reports", "inc-01-bruteforce", "report.md"), "# report\n")
-	writeTestFile(t, filepath.Join(portfolio, "reports", "inc-01-bruteforce", ".status"), `{"status":"closed"}`)
-	writeTestFile(t, filepath.Join(portfolio, "reports", "inc-01-bruteforce", "screenshots", "01.png"), "png")
+	writeTestFile(t, filepath.Join(portfolio, "ir", "inc-01-bruteforce", "incident.md"), "| Incident ID | `INC-01` |\n| Incident Title | `Brute Force` |\n")
+	writeTestFile(t, filepath.Join(portfolio, "ir", "inc-01-bruteforce", "report.md"), "# report\n")
+	writeTestFile(t, filepath.Join(portfolio, "ir", "inc-01-bruteforce", ".status"), `{"status":"closed"}`)
+	writeTestFile(t, filepath.Join(portfolio, "ir", "inc-01-bruteforce", "screenshots", "01.png"), "png")
 
 	a := New(Config{TicketsDir: tickets, PortfolioDir: portfolio})
 	if err := a.hydrateTicketsFromPortfolio(); err != nil {
@@ -489,27 +489,27 @@ func TestPortfolioStandaloneReports(t *testing.T) {
 	}
 
 	for _, rel := range []string{
-		"reports/reports-write-up.md",
-		"reports/inc-01-web-bruteforce/incident.md",
-		"reports/inc-01-web-bruteforce/report.md",
-		"reports/inc-01-web-bruteforce/query.spl",
-		"reports/inc-01-web-bruteforce/.status",
-		"reports/inc-01-web-bruteforce/screenshots/01.png",
+		"ir/ir-writeup.md",
+		"ir/inc-01-web-bruteforce/incident.md",
+		"ir/inc-01-web-bruteforce/report.md",
+		"ir/inc-01-web-bruteforce/query.spl",
+		"ir/inc-01-web-bruteforce/.status",
+		"ir/inc-01-web-bruteforce/screenshots/01.png",
 	} {
 		if _, err := os.Stat(filepath.Join(portfolio, filepath.FromSlash(rel))); err != nil {
 			t.Errorf("missing portfolio report file %s: %v", rel, err)
 		}
 	}
 	for _, rel := range []string{
-		"reports/inc-01-web-bruteforce/scratch.txt",
-		"reports/inc-02-open/incident.md",
-		"reports/inc-02-open/report.md",
+		"ir/inc-01-web-bruteforce/scratch.txt",
+		"ir/inc-02-open/incident.md",
+		"ir/inc-02-open/report.md",
 	} {
 		if _, err := os.Stat(filepath.Join(portfolio, filepath.FromSlash(rel))); !os.IsNotExist(err) {
 			t.Errorf("unexpected unpublished report file %s", rel)
 		}
 	}
-	doc, err := os.ReadFile(filepath.Join(portfolio, "reports", "reports-write-up.md"))
+	doc, err := os.ReadFile(filepath.Join(portfolio, "ir", "ir-writeup.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -545,7 +545,7 @@ func TestPortfolioStandaloneReports(t *testing.T) {
 	if warn := a.syncPortfolioLocked("INC-01: remove screenshot"); warn != "" {
 		t.Fatalf("second sync: %s", warn)
 	}
-	if _, err := os.Stat(filepath.Join(portfolio, "reports", "inc-01-web-bruteforce", "screenshots", "01.png")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(portfolio, "ir", "inc-01-web-bruteforce", "screenshots", "01.png")); !os.IsNotExist(err) {
 		t.Error("deleted report screenshot was not pruned from portfolio")
 	}
 
@@ -621,10 +621,10 @@ func TestGitCommitTicketStandaloneReportSyncsPortfolioOnly(t *testing.T) {
 		t.Errorf("workspace repo tracked standalone report data:\n%s", treeOut)
 	}
 	for _, rel := range []string{
-		"reports/inc-01-bruteforce/incident.md",
-		"reports/inc-01-bruteforce/report.md",
-		"reports/inc-01-bruteforce/.status",
-		"reports/inc-01-bruteforce/screenshots/01.png",
+		"ir/inc-01-bruteforce/incident.md",
+		"ir/inc-01-bruteforce/report.md",
+		"ir/inc-01-bruteforce/.status",
+		"ir/inc-01-bruteforce/screenshots/01.png",
 	} {
 		if _, err := os.Stat(filepath.Join(portfolio, filepath.FromSlash(rel))); err != nil {
 			t.Errorf("missing %s in portfolio: %v", rel, err)

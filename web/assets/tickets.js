@@ -14,7 +14,7 @@ function showEmpty() {
   $('emptyState').style.display = 'flex';
   $('workspace').style.display = 'none';
   $('ctfBar').style.display = 'none';
-  $('breadcrumb').textContent = mode === 'ctf' ? 'Capture the Flag' : mode === 'reports' ? 'Reports' : 'Assignments';
+  $('breadcrumb').textContent = mode === 'ctf' ? 'CTF' : mode === 'reports' ? 'IR' : 'Assignments';
   $('pageTitle').textContent = mode === 'ctf' ? 'BOTSv3 CTF' : mode === 'reports' ? 'No report selected' : 'No assignment selected';
   $('statusPill').style.display = 'none';
   $('submitBtn').style.display = 'none';
@@ -23,7 +23,7 @@ function showEmpty() {
   $('downloadBtn').style.display = 'none';
   $('deleteBtn').style.display = 'none';
   if (mode === 'ctf') {
-    $('emptyCard').innerHTML = `<h2>BOTSv3 Capture the Flag</h2>
+    $('emptyCard').innerHTML = `<h2>BOTSv3 CTF</h2>
       <p>Select a question from the sidebar and enter the exact flag below it. A report is optional — use Add report to document your SPL query or technique for bonus points below the answer. Hints are free and revealed one at a time.</p>`;
   } else if (mode === 'reports') {
     $('emptyCard').innerHTML = `<h2>No incident report selected</h2>
@@ -92,7 +92,7 @@ async function openTicket(key) {
   };
   const status = ticket.status || { status: 'open' };
   $('breadcrumb').textContent = isReport
-    ? 'Reports'
+    ? 'IR'
     : [meta.level || 'Assignments', meta.category || null].filter(Boolean).join(' / ');
   $('pageTitle').textContent = (meta.id ? meta.id + ' · ' : '') + meta.title;
   $('statusPill').style.display = 'inline-flex';

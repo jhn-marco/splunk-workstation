@@ -12,6 +12,6 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the architecture and [WRITEUP.md](WRI
 ## Run locally
 
 ```bash
-go run ./cmd/ticketing   # http://127.0.0.1:8080, switch to Capture the Flag
+go run ./cmd/ticketing   # http://127.0.0.1:8080, switch to CTF
 go test ./...            # integration tests
 ```

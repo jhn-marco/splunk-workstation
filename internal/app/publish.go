@@ -53,7 +53,7 @@ func (a *App) hydrateTicketsFromPortfolio() error {
 	if err := hydrateTicketMirror(filepath.Join(a.cfg.PortfolioDir, "splunkbotsv3", "ctf"), filepath.Join(a.cfg.TicketsDir, "ctf"), "", isCTFEvidence); err != nil {
 		return err
 	}
-	return hydrateTicketMirror(filepath.Join(a.cfg.PortfolioDir, "reports"), filepath.Join(a.cfg.TicketsDir, "reports"), "", isReportEvidence)
+	return hydrateTicketMirror(filepath.Join(a.cfg.PortfolioDir, "ir"), filepath.Join(a.cfg.TicketsDir, "reports"), "", isReportEvidence)
 }
 
 func hydrateTicketMirror(srcRoot, dstRoot, prefix string, allowed func(string) bool) error {
@@ -122,7 +122,7 @@ func (a *App) syncPortfolioLocked(message string) string {
 
 	tutorialDir := filepath.Join(a.cfg.PortfolioDir, "splunktutorial")
 	botsDir := filepath.Join(a.cfg.PortfolioDir, "splunkbotsv3")
-	reportsDir := filepath.Join(a.cfg.PortfolioDir, "reports")
+	reportsDir := filepath.Join(a.cfg.PortfolioDir, "ir")
 	assignDir := filepath.Join(tutorialDir, "assignments")
 	ctfDir := filepath.Join(botsDir, "ctf")
 	for _, dir := range []string{assignDir, ctfDir, reportsDir} {
@@ -368,7 +368,7 @@ func (a *App) writePortfolioWriteups(tutorialDir, botsDir, reportsDir string) er
 	for _, item := range []struct{ path, content string }{
 		{filepath.Join(tutorialDir, "tutorial-write-up.md"), assignDoc},
 		{filepath.Join(botsDir, "botsv3-write-up.md"), ctfDoc},
-		{filepath.Join(reportsDir, "reports-write-up.md"), reportsDoc},
+		{filepath.Join(reportsDir, "ir-writeup.md"), reportsDoc},
 	} {
 		if err := os.WriteFile(item.path, []byte(item.content), 0o644); err != nil {
 			return err
@@ -399,7 +399,7 @@ func (a *App) copyPortfolioAssets(tutorialDir, botsDir string, warnings *[]strin
 			}{
 				Tutorial: docs["splunktutorial/tutorial-write-up.md"],
 				Botsv3:   docs["splunkbotsv3/botsv3-write-up.md"],
-				Reports:  docs["reports/reports-write-up.md"],
+				Reports:  docs["ir/ir-writeup.md"],
 				Docs:     docs,
 			})
 			if err != nil {

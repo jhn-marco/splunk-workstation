@@ -48,7 +48,7 @@ func TestWriteupsAPI(t *testing.T) {
 		t.Fatalf("assignment doc = %+v", a)
 	}
 	reports := byKind["reports"]
-	if !reports.Exists || reports.Title != "Reports Write-up" || reports.File != "docs/REPORTS_WRITEUP.md" || reports.Content != "# Reports Write-up\n\nIncident body." || reports.Updated == "" {
+	if !reports.Exists || reports.Title != "IR Write-up" || reports.File != "docs/REPORTS_WRITEUP.md" || reports.Content != "# Reports Write-up\n\nIncident body." || reports.Updated == "" {
 		t.Fatalf("reports doc = %+v", reports)
 	}
 	ctf := byKind["ctf"]

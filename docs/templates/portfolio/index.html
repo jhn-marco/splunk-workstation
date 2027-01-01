@@ -312,8 +312,8 @@ a:hover{color:var(--blue-hover)}
       </div>
       <div class="seg" aria-label="Tracks">
         <button type="button" class="seg-btn active" data-track="tutorial">Splunk Tutorial</button>
-        <button type="button" class="seg-btn" data-track="reports">Incident Reports</button>
-        <button type="button" class="seg-btn" data-track="botsv3">BOTSv3 CTF</button>
+        <button type="button" class="seg-btn" data-track="reports">IR</button>
+        <button type="button" class="seg-btn" data-track="botsv3">CTF</button>
       </div>
       <div class="sidebar-links">
         <a class="btn btn-ghost" id="rawLink" href="splunktutorial/tutorial-write-up.md" target="_blank" rel="noopener">Raw Markdown</a>
@@ -402,15 +402,15 @@ const tracks = {
     sub:'Generated from the Buttercup Games assignments, reports, SPL queries, and screenshot evidence.'
   },
   reports: {
-    file:'reports/reports-write-up.md', base:'reports',
-    folder:'reports/', folderLabel:'Incident reports',
-    crumb:'Incident Reports', title:'Incident reports write-up', panel:'Incident reports write-up',
+    file:'ir/ir-writeup.md', base:'ir',
+    folder:'ir/', folderLabel:'IR reports',
+    crumb:'IR', title:'IR write-up', panel:'IR write-up',
     sub:'Generated from standalone incident reports, detection analysis, IOCs, containment, and evidence.'
   },
   botsv3: {
     file:'splunkbotsv3/botsv3-write-up.md', base:'splunkbotsv3',
     folder:'splunkbotsv3/ctf/', folderLabel:'CTF evidence',
-    crumb:'BOTSv3 CTF', title:'BOTSv3 write-up', panel:'Capture the Flag write-up',
+    crumb:'CTF', title:'CTF write-up', panel:'CTF write-up',
     sub:'Generated from CTF progress, solved-question notes, and evidence.'
   }
 };

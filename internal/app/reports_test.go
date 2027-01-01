@@ -189,7 +189,7 @@ Add alerting.
 		}
 	}
 
-	// Portfolio config links resolve relative to reports/reports-write-up.md.
+	// Portfolio config links resolve relative to ir/ir-writeup.md.
 	portfolioCfg := application.writeupConfigFor(filepath.Join(root, "docs", "templates"), "assignments", "ctf")
 	portfolioDoc, err := renderReportsWriteup(portfolioCfg)
 	if err != nil {

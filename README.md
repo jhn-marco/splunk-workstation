@@ -22,8 +22,8 @@ writeups/
 │   ├── tutorial-write-up.md            # link-rewritten assignment write-up
 │   ├── assignments/                    # level-01..05 briefs, reports, SPL, screenshots
 │   └── tutorialdata.zip                # synthetic Buttercup Games logs
-├── reports/
-│   ├── reports-write-up.md             # link-rewritten standalone incident reports write-up
+├── ir/
+│   ├── ir-writeup.md                   # link-rewritten IR write-up
 │   └── inc-01-.../                     # incident.md, report.md, SPL, screenshots
 └── splunkbotsv3/
     ├── botsv3-write-up.md              # link-rewritten CTF write-up
@@ -95,7 +95,7 @@ Legacy combined `report.md` files (Part 1 + Part 2 in one file) are still suppor
 
 ## Standalone incident reports
 
-Use the **Assignments / Reports / Capture the Flag** switch in the sidebar and choose **Reports**. Click **New report**, enter an Incident ID and title, and the app creates `tickets/reports/<slug>/` with:
+Use the **Assignments / IR / CTF** switch in the sidebar and choose **IR**. Click **New report**, enter an Incident ID and title, and the app creates `tickets/reports/<slug>/` with:
 
 - `incident.md` — Incident ID and title metadata (the standalone equivalent of an assignment brief).
 - `report.md` — the block editor report, starting empty.
@@ -104,9 +104,9 @@ Use the **Assignments / Reports / Capture the Flag** switch in the sidebar and c
 
 Standalone reports are not tied to an assignment brief or CTF question. They reuse the same report block editor, screenshot upload/paste/drop, markdown rendering, auto-save, copy/download export, and git/portfolio flow. Use the incident presets **Incident Header**, **Incident Overview**, **Detection & Query Analysis**, **Indicators of Compromise (IOCs)**, and **Containment & Remediation**, or add custom markdown sections.
 
-## Capture the Flag (BOTSv3)
+## CTF (BOTSv3)
 
-Use the **Assignments / Reports / Capture the Flag** switch in the sidebar to enter CTF mode. The server loads the question bank at startup; answers and hints are never sent to the browser before reveal.
+Use the **Assignments / IR / CTF** switch in the sidebar to enter CTF mode. The server loads the question bank at startup; answers and hints are never sent to the browser before reveal.
 
 - Each question is stored under `tickets/ctf/qNNN/` (`.ctf`, `.status`, and optionally `report.md`, `.spl`, `screenshots/`) and auto-commits and pushes to the `writeups` repo on every save, including unsolved questions. No empty `report.md` is created or pushed unless you add a report.
 - Flags are matched exactly (case-sensitive) against `ctf_answers.csv`. The report is optional: submitting a correct flag alone awards the base points, regardless of hints revealed.
@@ -118,7 +118,7 @@ Use the **Assignments / Reports / Capture the Flag** switch in the sidebar to en
 Three portfolio write-ups are regenerated in the `../writeups` repo on every ticket action and committed with the change. Only closed assignments, closed standalone reports, and solved CTF questions appear in the write-up text; open assignments and reports are left out of both the write-ups and mirrored evidence, while all saved CTF evidence is mirrored to `splunkbotsv3/ctf/` immediately:
 
 - `splunktutorial/tutorial-write-up.md` — assignment progress plus a deep dive for every assignment: SPL, query explanation, findings, verdict/limitations, recommendations, and all screenshots.
-- `reports/reports-write-up.md` — standalone incident report progress plus a deep dive for every closed report: incident header, overview, detection/query analysis, IOCs, containment/remediation, custom sections, and all screenshots. Closed reports are mirrored to `reports/<slug>/`; open reports stay local.
+- `ir/ir-writeup.md` — IR report progress plus a deep dive for every closed report: incident header, overview, detection/query analysis, IOCs, containment/remediation, custom sections, and all screenshots. Closed reports are mirrored to `ir/<slug>/`; open reports stay local.
 - `splunkbotsv3/botsv3-write-up.md` — CTF scoreboard (solved points), solved notes, and hints revealed.
 
 They are derived from current state (no answers/hint text). Edit framing in `docs/templates/` (`writeup-intro.md`, `writeup-outro.md`, `reports-writeup-intro.md`, `reports-writeup-outro.md`, `ctf-writeup-intro.md`, `ctf-writeup-outro.md`) and the public viewer templates in `docs/templates/portfolio/`; the generator only replaces the marked auto section. Manual regen: `go run ./cmd/writeup`.

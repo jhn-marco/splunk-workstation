@@ -1,6 +1,6 @@
-# BOTSv3 Capture the Flag: Investigation Write-up
+# BOTSv3 CTF: Investigation Write-up
 
-The **Capture the Flag** track applies the assignment workflow to the BOTSv3 Frothly incident: 58 questions spanning AWS/CloudTrail/S3/IAM, email and phishing, web activity, Windows process/registry telemetry, and DNS/network evidence. Unlike the guided assignments, these questions give only a prompt and an exact-match flag; you have to pick the right data source, pivot on indicators, and validate counts yourself.
+The **CTF** track applies the assignment workflow to the BOTSv3 Frothly incident: 58 questions spanning AWS/CloudTrail/S3/IAM, email and phishing, web activity, Windows process/registry telemetry, and DNS/network evidence. Unlike the guided assignments, these questions give only a prompt and an exact-match flag; you have to pick the right data source, pivot on indicators, and validate counts yourself.
 
 ## Methodology
 

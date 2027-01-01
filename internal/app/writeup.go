@@ -140,7 +140,7 @@ func renderWriteups(cfg writeupConfig) (assignments, ctf string, err error) {
 		return "", "", err
 	}
 	ctf, err = renderTarget(templatesDir, "ctf-writeup-intro.md", "ctf-writeup-outro.md",
-		"# BOTSv3 Capture the Flag Write-up\n\n", ctfMarkerStart, ctfMarkerEnd, renderCTF(cfg))
+		"# BOTSv3 CTF Write-up\n\n", ctfMarkerStart, ctfMarkerEnd, renderCTF(cfg))
 	if err != nil {
 		return "", "", err
 	}
@@ -182,7 +182,7 @@ func readOptional(path string) (string, error) {
 func renderReportsWriteup(cfg writeupConfig) (string, error) {
 	templatesDir := cfg.templatesDir()
 	return renderTarget(templatesDir, "reports-writeup-intro.md", "reports-writeup-outro.md",
-		"# Splunk Investigation Workspace: Incident Reports Write-up\n\n", reportsMarkerStart, reportsMarkerEnd, renderReports(cfg))
+		"# Splunk Investigation Workspace: IR Write-up\n\n", reportsMarkerStart, reportsMarkerEnd, renderReports(cfg))
 }
 
 func renderReports(cfg writeupConfig) string {
