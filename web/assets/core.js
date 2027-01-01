@@ -8,6 +8,11 @@ const BLOCK_PRESETS = [
   { type:'findings', label:'Findings and conclusion', heading:'Findings and Conclusion' },
   { type:'verdict', label:'Verdict (optional)', heading:'Verdict' },
   { type:'recommendations', label:'Recommendations *', heading:'Recommendations' },
+  { type:'incident_header', label:'Incident header', heading:'Incident Header' },
+  { type:'incident_overview', label:'Incident overview', heading:'Incident Overview' },
+  { type:'detection_analysis', label:'Detection & query analysis', heading:'Detection & Query Analysis' },
+  { type:'iocs', label:'Indicators of Compromise (IOCs)', heading:'Indicators of Compromise (IOCs)' },
+  { type:'containment_remediation', label:'Containment & remediation', heading:'Containment & Remediation' },
   { type:'custom', label:'Custom markdown section', heading:'Custom section' }
 ];
 let tickets = [];

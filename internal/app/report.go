@@ -43,6 +43,16 @@ func blockTypeForHeading(h string) string {
 		return "verdict"
 	case "recommendations", "recommendation":
 		return "recommendations"
+	case "incident header", "incident title":
+		return "incident_header"
+	case "incident overview":
+		return "incident_overview"
+	case "detection & query analysis", "detection and query analysis", "detection & analysis", "detection and analysis":
+		return "detection_analysis"
+	case "indicators of compromise (iocs)", "indicators of compromise (ioc)", "indicators of compromise", "iocs", "ioc":
+		return "iocs"
+	case "containment & remediation", "containment and remediation", "containment & remediation steps", "containment and remediation steps":
+		return "containment_remediation"
 	default:
 		return "custom"
 	}
@@ -68,6 +78,16 @@ func headingForBlock(b reportBlock) string {
 		return "Verdict"
 	case "recommendations":
 		return "Recommendations"
+	case "incident_header":
+		return "Incident Header"
+	case "incident_overview":
+		return "Incident Overview"
+	case "detection_analysis":
+		return "Detection & Query Analysis"
+	case "iocs":
+		return "Indicators of Compromise (IOCs)"
+	case "containment_remediation":
+		return "Containment & Remediation"
 	default:
 		return "Notes"
 	}

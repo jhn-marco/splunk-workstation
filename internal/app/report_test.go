@@ -81,6 +81,42 @@ func TestEmptyReportParsesAsNoBlocks(t *testing.T) {
 	}
 }
 
+func TestIncidentReportSectionsRoundTrip(t *testing.T) {
+	blocks := []reportBlock{
+		{Type: "incident_header", Heading: "Incident Header", Content: "[INC-01] Web Application Brute-Force Attempt\n\n- Dataset: Splunk Tutorial Data\n- Verdict: True Positive\n- Severity: Medium"},
+		{Type: "incident_overview", Heading: "Incident Overview", Content: "External IP attempted brute force."},
+		{Type: "detection_analysis", Heading: "Detection & Query Analysis", Content: "```spl\nindex=tutorial status=401\n```\n\n![screenshot 01.png](screenshots/01.png)\n\n- Analysis: failed logins."},
+		{Type: "iocs", Heading: "Indicators of Compromise (IOCs)", Content: "- Source IP: 203.0.113.50"},
+		{Type: "containment_remediation", Heading: "Containment & Remediation", Content: "- Block: 203.0.113.50"},
+	}
+	rendered := renderReportBlocks(blocks)
+	parsed := parseReportBlocks(rendered)
+	if len(parsed) != len(blocks) {
+		t.Fatalf("parsed %d blocks, want %d:\n%s", len(parsed), len(blocks), rendered)
+	}
+	for i, want := range blocks {
+		if parsed[i].Type != want.Type || parsed[i].Heading != want.Heading {
+			t.Fatalf("block %d = %s/%s, want %s/%s", i, parsed[i].Type, parsed[i].Heading, want.Type, want.Heading)
+		}
+		if !strings.Contains(parsed[i].Content, strings.TrimSpace(strings.Split(want.Content, "\n")[0])) {
+			t.Fatalf("block %d content lost:\n%s", i, parsed[i].Content)
+		}
+	}
+	for heading, want := range map[string]string{
+		"1. Incident Overview":               "incident_overview",
+		"2. Detection & Query Analysis":      "detection_analysis",
+		"3. Indicators of Compromise (IOCs)": "iocs",
+		"4. Containment & Remediation":       "containment_remediation",
+		"Incident Header":                    "incident_header",
+		"Indicators of Compromise":           "iocs",
+		"Containment and Remediation":        "containment_remediation",
+	} {
+		if got := blockTypeForHeading(heading); got != want {
+			t.Fatalf("blockTypeForHeading(%q) = %q, want %q", heading, got, want)
+		}
+	}
+}
+
 func TestBlockReportRoundTrip(t *testing.T) {
 	blocks := []reportBlock{
 		{Type: "objective", Heading: "Investigation Objective", Content: "Find suspicious logins."},

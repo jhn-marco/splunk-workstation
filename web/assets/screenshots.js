@@ -11,6 +11,9 @@ function allScreenshotNames() {
   document.querySelectorAll('textarea[data-evidence-index]').forEach(el => {
     shotNames(el.value).forEach(n => names.add(n));
   });
+  document.querySelectorAll('textarea[data-block-content]').forEach(el => {
+    shotNames(el.value).forEach(n => names.add(n));
+  });
   reportBlocks.forEach((b, bi) => {
     if (b.type !== 'spl_evidence') return;
     getBlockSets(bi).forEach(set => shotNames(set.evid || '').forEach(n => names.add(n)));
@@ -81,6 +84,94 @@ async function onDropEvidence(e, blockIdx, setIdx) {
   document.getElementById(`dropZone_b${blockIdx}_${setIdx}`)?.classList.remove('drag');
   const files = [...(e.dataTransfer?.files || [])].filter(file => file.type.startsWith('image/'));
   for (const file of files) await queueUploadScreenshot(file, blockIdx, setIdx);
+}
+
+function bindMarkdownScreenshotTarget(el, blockIdx) {
+  el.addEventListener('paste', e => onPasteMarkdownScreenshot(e, blockIdx));
+  el.addEventListener('dragover', e => {
+    if (locked) return;
+    e.preventDefault();
+    el.classList.add('drag');
+  });
+  el.addEventListener('dragleave', () => el.classList.remove('drag'));
+  el.addEventListener('drop', e => {
+    el.classList.remove('drag');
+    onDropMarkdownScreenshot(e, blockIdx);
+  });
+}
+
+async function onPasteMarkdownScreenshot(e, blockIdx) {
+  if (locked) return;
+  const items = [...(e.clipboardData?.items || [])].filter(item => item.type.startsWith('image/'));
+  if (!items.length) return;
+  e.preventDefault();
+  for (const item of items) {
+    const file = item.getAsFile();
+    if (file) await queueMarkdownScreenshot(file, blockIdx);
+  }
+}
+
+function onDropMarkdownScreenshot(e, blockIdx) {
+  if (locked) return;
+  e.preventDefault();
+  const files = [...(e.dataTransfer?.files || [])].filter(file => file.type.startsWith('image/'));
+  for (const file of files) queueMarkdownScreenshot(file, blockIdx);
+}
+
+function queueMarkdownScreenshot(file, blockIdx) {
+  uploadChain = uploadChain.then(
+    () => uploadMarkdownScreenshot(file, blockIdx),
+    () => uploadMarkdownScreenshot(file, blockIdx)
+  );
+  return uploadChain;
+}
+
+function insertMarkdownScreenshotRef(blockIdx, name) {
+  const el = document.getElementById('blk_content_' + blockIdx);
+  if (!el) return false;
+  const ref = `screenshots/${name}`;
+  if (el.value.includes(`](${ref})`)) return false;
+  const snippet = `![screenshot ${name}](${ref})`;
+  const start = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
+  const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : start;
+  const before = el.value.slice(0, start);
+  const after = el.value.slice(end);
+  const prefix = before && !before.endsWith('\n') ? '\n' : '';
+  const suffix = after && !after.startsWith('\n') ? '\n' : '';
+  const trailing = after ? suffix : '\n';
+  el.value = before + prefix + snippet + trailing + after;
+  const pos = before.length + prefix.length + snippet.length;
+  el.focus();
+  el.setSelectionRange(pos, pos);
+  reportBlocks[blockIdx].content = el.value;
+  return true;
+}
+
+async function uploadMarkdownScreenshot(file, blockIdx) {
+  const key = currentKey;
+  if (locked || !key) return;
+  try {
+    setSaveState('Uploading…', 'saving');
+    const result = await api('/api/screenshot?key=' + encodeURIComponent(key), {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      body: file
+    });
+    if (currentKey !== key) return;
+    const changed = insertMarkdownScreenshotRef(blockIdx, result.name);
+    if (changed) {
+      markMissing(validateForSubmit());
+      scheduleSave();
+      updateProgress();
+      snapshotShotNames();
+      setSaveState('Saved', 'saved');
+    } else {
+      setSaveState('Saved', 'saved');
+    }
+  } catch (e) {
+    setSaveState('Upload failed', 'error');
+    showError(e.message || 'Upload failed.');
+  }
 }
 
 function queueUploadScreenshot(file, blockIdx, setIdx) {

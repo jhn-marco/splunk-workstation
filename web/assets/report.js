@@ -156,11 +156,8 @@ function renderBlock(block, idx) {
       <label class="section-title" for="blk_vexp_${idx}">Explanation <span class="opt">(optional)</span></label>
       <textarea id="blk_vexp_${idx}" class="textarea" data-verdict-explanation="${idx}" rows="4" placeholder="Explain why this is a true/false positive..." ${locked ? 'disabled' : ''}>${esc(explanation)}</textarea>`;
   } else {
-    const placeholder = type === 'objective' ? 'Describe what you intend to investigate.'
-      : type === 'findings' ? 'Summarize the actual results and what they mean.'
-      : type === 'recommendations' ? 'List concrete next steps or mitigations.'
-      : 'Write markdown content for this section...';
-    const rows = type === 'objective' ? 4 : type === 'recommendations' ? 4 : 6;
+    const placeholder = blockPlaceholder(type);
+    const rows = blockRows(type);
     body = `<textarea id="blk_content_${idx}" class="textarea" data-block-content="${idx}" rows="${rows}" placeholder="${esc(placeholder)}" ${locked ? 'disabled' : ''}>${esc(b.content || '')}</textarea>`;
   }
 
@@ -183,7 +180,42 @@ function blockHint(type) {
     case 'findings': return 'Summarize what the evidence shows.';
     case 'verdict': return 'Optional classification and reasoning.';
     case 'recommendations': return 'Concrete follow-up actions.';
+    case 'incident_header': return 'Incident title and report metadata.';
+    case 'incident_overview': return 'Summarize what happened, who/what was targeted, and whether the attack succeeded.';
+    case 'detection_analysis': return 'Paste the query, evidence screenshot, and concise analysis. Paste or drop screenshots to attach them.';
+    case 'iocs': return 'List source IP, target host/URI, targeted accounts, and timeframe.';
+    case 'containment_remediation': return 'Document block, hardening, and monitoring actions.';
     default: return '';
+  }
+}
+
+function blockPlaceholder(type) {
+  switch (type) {
+    case 'objective': return 'Describe what you intend to investigate.';
+    case 'findings': return 'Summarize the actual results and what they mean.';
+    case 'recommendations': return 'List concrete next steps or mitigations.';
+    case 'incident_header': return '[INC-01] Web Application Brute-Force Attempt\n\n- Dataset: Splunk Tutorial Data\n- Verdict: True Positive\n- Severity: Medium';
+    case 'incident_overview': return 'Write 2–3 plain sentences explaining what happened, who/what was targeted, and whether the attack succeeded.';
+    case 'detection_analysis': return 'Paste your Splunk query, add the evidence screenshot, and explain what the evidence proves in 1–2 sentences.\n\n```spl\nindex=... | ...\n```\n\n![screenshot 01](screenshots/01.png)\n\n- Analysis: ...';
+    case 'iocs': return '- Source IP:\n- Target Host / URI:\n- Targeted Accounts:\n- Timeframe (UTC):';
+    case 'containment_remediation': return '- Block:\n- Harden:\n- Monitor:';
+    default: return 'Write markdown content for this section...';
+  }
+}
+
+function blockRows(type) {
+  switch (type) {
+    case 'objective':
+    case 'recommendations':
+    case 'incident_header':
+    case 'incident_overview':
+    case 'iocs':
+    case 'containment_remediation':
+      return 4;
+    case 'detection_analysis':
+      return 10;
+    default:
+      return 6;
   }
 }
 
@@ -497,6 +529,11 @@ function markMissing(missing) {
       });
       return;
     }
+    if (b.type === 'detection_analysis') {
+      const el = document.getElementById('blk_content_' + idx);
+      if (el) el.classList.toggle('missing', (contentMissing && !el.value.trim()) || (evidMissing && !shotNames(el.value).length));
+      return;
+    }
     const exp = document.getElementById('blk_vexp_' + idx);
     if (exp) exp.classList.toggle('missing', contentMissing && !exp.value.trim());
     const el = document.getElementById('blk_content_' + idx);
@@ -609,6 +646,7 @@ function bindReportBlocks() {
         scheduleSave();
         updateProgress();
       });
+      if (block.type === 'detection_analysis') bindMarkdownScreenshotTarget(contentEl, idx);
     }
     const expEl = document.getElementById('blk_vexp_' + idx);
     if (expEl) {
