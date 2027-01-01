@@ -95,7 +95,7 @@ code,pre,.mono{font-family:var(--mono)}
 .input::placeholder,textarea::placeholder{color:var(--text-faint)}
 
 /* Layout */
-.app{display:grid;grid-template-columns:272px minmax(0,1fr);height:100vh}
+.app{display:grid;grid-template-columns:288px minmax(0,1fr);height:100vh}
 .app.sidebar-collapsed{grid-template-columns:52px minmax(0,1fr)}
 
 /* Sidebar */
@@ -106,10 +106,10 @@ code,pre,.mono{font-family:var(--mono)}
   display:flex;flex-direction:column;min-width:0;min-height:0;
 }
 .sidebar-header{
-  padding:14px 14px 12px;border-bottom:1px solid var(--border);
+  padding:14px 12px 12px;border-bottom:1px solid var(--border);
   flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
 }
-.brand-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.brand-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
 .sidebar-toggle{
   width:26px;height:26px;padding:0;flex-shrink:0;
   display:flex;align-items:center;justify-content:center;
@@ -117,17 +117,18 @@ code,pre,.mono{font-family:var(--mono)}
   color:var(--text-muted);font-size:13px;line-height:1;
 }
 .sidebar-toggle:hover{background:var(--surface-muted);color:var(--text);border-color:var(--border-strong)}
-.brand{display:flex;align-items:center;gap:10px;padding:0;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;padding:0;min-width:0;flex:1}
+.brand-text{min-width:0;flex:1}
 .brand-mark{
-  width:28px;height:28px;border-radius:3px;
+  width:30px;height:30px;border-radius:3px;
   background:#2E3741;border:1px solid #46525E;
   display:flex;align-items:center;justify-content:center;
   color:#F3F5F7;font-size:10px;font-weight:700;letter-spacing:.04em;flex-shrink:0;
   position:relative;
 }
 .brand-mark::after{content:"";position:absolute;left:-1px;top:5px;bottom:5px;width:3px;background:var(--orange);border-radius:2px}
-.brand-name{font-size:14px;font-weight:600;line-height:1.2;color:var(--text)}
-.brand-sub{font-size:10px;color:var(--text-muted);margin-top:2px;letter-spacing:.02em;text-transform:uppercase}
+.brand-name{font-size:14px;font-weight:600;line-height:1.2;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-sub{font-size:9.5px;color:var(--text-muted);margin-top:3px;letter-spacing:.015em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .import-btn{
   width:100%;justify-content:center;margin-bottom:10px;
   background:var(--surface);border-color:var(--border);color:var(--text);
@@ -162,6 +163,7 @@ code,pre,.mono{font-family:var(--mono)}
 .seg-count{margin-left:4px;color:var(--text-muted);font-variant-numeric:tabular-nums}
 .seg-btn.active .seg-count{color:var(--text-secondary)}
 .mode-seg{margin-bottom:8px}
+.mode-seg .seg-btn{min-width:0;padding:0 4px;font-size:10px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .writeup-launch{
   width:100%;display:flex;align-items:center;gap:9px;
   margin:0 0 10px;padding:9px 10px;
@@ -175,9 +177,9 @@ code,pre,.mono{font-family:var(--mono)}
   width:26px;height:26px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
   border:1px solid #EFD3C2;border-radius:3px;background:#FFF;color:var(--orange);
 }
-.writeup-launch-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
-.writeup-launch-title{font-size:12px;font-weight:600;line-height:1.25;color:var(--text)}
-.writeup-launch-sub{font-size:10px;line-height:1.3;color:var(--text-muted)}
+.writeup-launch-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.writeup-launch-title{font-size:12px;font-weight:600;line-height:1.25;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.writeup-launch-sub{font-size:10px;line-height:1.3;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .writeup-launch-arrow{flex-shrink:0;color:var(--text-faint);font-size:16px;line-height:1}
 
 .ctf-score{padding:10px 12px;margin-bottom:12px;border:1px solid var(--border);border-radius:3px;background:var(--surface)}
