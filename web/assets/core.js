@@ -3,11 +3,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&l
 const SHOT_RE = /!\[[^\]]*\]\((screenshots\/([0-9]{2,}\.(?:png|jpg|gif|webp)))\)/g;
 
 const BLOCK_PRESETS = [
-  { type:'objective', label:'Investigation objective *', heading:'Investigation Objective' },
+  { type:'objective', label:'Investigation objective', heading:'Investigation Objective' },
   { type:'spl_evidence', label:'SPL queries & evidence', heading:'SPL Queries & Evidence' },
   { type:'findings', label:'Findings and conclusion', heading:'Findings and Conclusion' },
   { type:'verdict', label:'Verdict (optional)', heading:'Verdict' },
-  { type:'recommendations', label:'Recommendations *', heading:'Recommendations' },
+  { type:'recommendations', label:'Recommendations', heading:'Recommendations' },
   { type:'incident_header', label:'Incident header', heading:'Incident Header' },
   { type:'incident_overview', label:'Incident overview', heading:'Incident Overview' },
   { type:'detection_analysis', label:'Detection & query analysis', heading:'Detection & Query Analysis' },
