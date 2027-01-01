@@ -3,18 +3,22 @@ let currentWriteupKind = 'assignments';
 let writeupsLoadSeq = 0;
 
 function writeupKindForMode() {
-  return mode === 'ctf' ? 'ctf' : 'assignments';
+  if (mode === 'ctf') return 'ctf';
+  if (mode === 'reports') return 'reports';
+  return 'assignments';
 }
 
 function writeupTitle(kind) {
-  return kind === 'ctf' ? 'CTF Write-up' : 'Assignment Write-up';
+  if (kind === 'ctf') return 'CTF Write-up';
+  if (kind === 'reports') return 'Reports Write-up';
+  return 'Assignment Write-up';
 }
 
 function writeupTicketRel(href) {
   const path = String(href || '')
     .replace(/^\.\.\/tickets\//, '')
     .replace(/^assignments\//, '');
-  return /^(?:level-0[1-5]\/[^/]+\/|ctf\/q[0-9]+\/)/.test(path) ? path : '';
+  return /^(?:level-0[1-5]\/[^/]+\/|ctf\/q[0-9]+\/|reports\/[^/]+\/)/.test(path) ? path : '';
 }
 
 function prepareWriteupMarkdown(src) {
@@ -28,6 +32,7 @@ function prepareWriteupMarkdown(src) {
       return rel ? `[${text}](#ticket:${rel.replace(/\/[^/]*$/, '')})` : match;
     })
     .replace(/\[([^\]]+)\]\((?:CTF_WRITEUP\.md|\.\.\/splunkbotsv3\/botsv3-write-up\.md)\)/g, '[$1](#writeup:ctf)')
+    .replace(/\[([^\]]+)\]\((?:REPORTS_WRITEUP\.md|\.\.\/reports\/reports-write-up\.md)\)/g, '[$1](#writeup:reports)')
     .replace(/\[([^\]]+)\]\((?:WRITEUP\.md|\.\.\/splunktutorial\/tutorial-write-up\.md)\)/g, '[$1](#writeup:assignments)');
 }
 
@@ -125,7 +130,11 @@ function renderWriteup() {
     ? `${doc.file}${doc.updated ? ' · updated ' + doc.updated : ''}`
     : '';
   if (!ready) {
-    const file = currentWriteupKind === 'ctf' ? 'docs/CTF_WRITEUP.md' : 'docs/WRITEUP.md';
+    const file = currentWriteupKind === 'ctf'
+      ? 'docs/CTF_WRITEUP.md'
+      : currentWriteupKind === 'reports'
+        ? 'docs/REPORTS_WRITEUP.md'
+        : 'docs/WRITEUP.md';
     body.innerHTML = `<div class="writeup-empty"><strong>${esc(writeupTitle(currentWriteupKind))} has not been generated yet</strong>It appears in <code>${file}</code> after a ticket action or when you run <code>go run ./cmd/writeup</code>.</div>`;
     return;
   }
@@ -135,7 +144,7 @@ function renderWriteup() {
 }
 
 function switchWriteup(kind) {
-  if (kind !== 'assignments' && kind !== 'ctf') return;
+  if (kind !== 'assignments' && kind !== 'reports' && kind !== 'ctf') return;
   if (currentWriteupKind === kind) return;
   currentWriteupKind = kind;
   renderWriteup();
@@ -165,6 +174,9 @@ async function openWriteupTicket(key) {
   if (key.startsWith('ctf/')) {
     if (mode !== 'ctf') await setMode('ctf');
     await openCTFQuestion(key.replace(/^ctf\/q/, ''));
+  } else if (key.startsWith('reports/')) {
+    if (mode !== 'reports') await setMode('reports');
+    await openTicket(key);
   } else {
     if (mode !== 'assignments') await setMode('assignments');
     await openTicket(key);

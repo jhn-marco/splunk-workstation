@@ -51,18 +51,19 @@ func (a *App) RefreshWriteup() ([]string, error) {
 	}
 	tutorialDir := filepath.Join(a.cfg.PortfolioDir, "splunktutorial")
 	botsDir := filepath.Join(a.cfg.PortfolioDir, "splunkbotsv3")
-	if err := os.MkdirAll(tutorialDir, 0o755); err != nil {
-		return nil, err
+	reportsDir := filepath.Join(a.cfg.PortfolioDir, "reports")
+	for _, dir := range []string{tutorialDir, botsDir, reportsDir} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, err
+		}
 	}
-	if err := os.MkdirAll(botsDir, 0o755); err != nil {
-		return nil, err
-	}
-	if err := a.writePortfolioWriteups(tutorialDir, botsDir); err != nil {
+	if err := a.writePortfolioWriteups(tutorialDir, botsDir, reportsDir); err != nil {
 		return nil, err
 	}
 	return []string{
 		filepath.Join("splunktutorial", "tutorial-write-up.md"),
 		filepath.Join("splunkbotsv3", "botsv3-write-up.md"),
+		filepath.Join("reports", "reports-write-up.md"),
 	}, nil
 }
 

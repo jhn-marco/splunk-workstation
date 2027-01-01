@@ -1,7 +1,8 @@
 function updateCounts() {
-  $('count-all').textContent = tickets.length;
-  $('count-open').textContent = tickets.filter(t => (t.status || 'open') === 'open').length;
-  $('count-closed').textContent = tickets.filter(t => t.status === 'closed').length;
+  const rows = mode === 'reports' ? reports : tickets;
+  $('count-all').textContent = rows.length;
+  $('count-open').textContent = rows.filter(t => (t.status || 'open') === 'open').length;
+  $('count-closed').textContent = rows.filter(t => t.status === 'closed').length;
 }
 function filteredTickets() {
   const q = $('search').value.trim().toLowerCase();
@@ -13,8 +14,8 @@ function showEmpty() {
   $('emptyState').style.display = 'flex';
   $('workspace').style.display = 'none';
   $('ctfBar').style.display = 'none';
-  $('breadcrumb').textContent = mode === 'ctf' ? 'Capture the Flag' : 'Assignments';
-  $('pageTitle').textContent = mode === 'ctf' ? 'BOTSv3 CTF' : 'No assignment selected';
+  $('breadcrumb').textContent = mode === 'ctf' ? 'Capture the Flag' : mode === 'reports' ? 'Reports' : 'Assignments';
+  $('pageTitle').textContent = mode === 'ctf' ? 'BOTSv3 CTF' : mode === 'reports' ? 'No report selected' : 'No assignment selected';
   $('statusPill').style.display = 'none';
   $('submitBtn').style.display = 'none';
   $('reopenBtn').style.display = 'none';
@@ -24,6 +25,14 @@ function showEmpty() {
   if (mode === 'ctf') {
     $('emptyCard').innerHTML = `<h2>BOTSv3 Capture the Flag</h2>
       <p>Select a question from the sidebar and enter the exact flag below it. A report is optional — use Add report to document your SPL query or technique for bonus points below the answer. Hints are free and revealed one at a time.</p>`;
+  } else if (mode === 'reports') {
+    $('emptyCard').innerHTML = `<h2>No incident report selected</h2>
+      <p>Create a standalone incident report that is not tied to an assignment ticket or CTF question. Reports reuse the block editor, screenshots, markdown rendering, and export flow.</p>
+      <div class="empty-steps">
+        <div class="empty-step"><span class="step-num">1</span><span>Click <strong>New report</strong> and enter an Incident ID and title.</span></div>
+        <div class="empty-step"><span class="step-num">2</span><span>Add incident sections such as Overview, Detection &amp; Query Analysis, IOCs, and Containment &amp; Remediation.</span></div>
+        <div class="empty-step"><span class="step-num">3</span><span>Close the report when it is ready to publish to the portfolio.</span></div>
+      </div>`;
   } else {
     $('emptyCard').innerHTML = `<h2>No assignment selected</h2>
       <p>Import an assignment brief (Part 1) to create a local ticket. The app creates a separate report template (Part 2) automatically.</p>
@@ -65,21 +74,26 @@ async function openTicket(key) {
   $('workspace').style.display = '';
   $('ctfBar').style.display = 'none';
   applyCTFReportVisibility();
-  $('briefTitle').textContent = 'Assignment brief';
-  $('briefSub').textContent = 'Source assignment and investigation instructions.';
-  $('reportTitle').textContent = 'Investigation report';
-  $('reportSub').textContent = 'Document your findings. Changes are saved automatically.';
+  const isReport = key.startsWith('reports/');
+  $('briefTitle').textContent = isReport ? 'Incident metadata' : 'Assignment brief';
+  $('briefSub').textContent = isReport ? 'Standalone incident metadata.' : 'Source assignment and investigation instructions.';
+  $('reportTitle').textContent = isReport ? 'Incident report' : 'Investigation report';
+  $('reportSub').textContent = isReport
+    ? 'Document your incident findings. Changes are saved automatically.'
+    : 'Document your findings. Changes are saved automatically.';
 
   const rawMeta = ticket.meta || {};
   const meta = {
     id: rawMeta.id || rawMeta.ID || '',
-    title: rawMeta.title || rawMeta.Title || 'Untitled assignment',
+    title: rawMeta.title || rawMeta.Title || (isReport ? 'Untitled incident report' : 'Untitled assignment'),
     level: rawMeta.level || rawMeta.Level || '',
     category: rawMeta.category || rawMeta.Category || '',
     query: rawMeta.query || rawMeta.Query || ''
   };
   const status = ticket.status || { status: 'open' };
-  $('breadcrumb').textContent = [meta.level || 'Assignments', meta.category || null].filter(Boolean).join(' / ');
+  $('breadcrumb').textContent = isReport
+    ? 'Reports'
+    : [meta.level || 'Assignments', meta.category || null].filter(Boolean).join(' / ');
   $('pageTitle').textContent = (meta.id ? meta.id + ' · ' : '') + meta.title;
   $('statusPill').style.display = 'inline-flex';
   $('statusPill').className = 'status-pill ' + (status.status || 'open');
@@ -99,7 +113,10 @@ async function openTicket(key) {
 
   $('footerNote').textContent = locked
     ? `Closed${status.submitted ? ` on ${fmtDateTime(status.submitted)}` : ''}. Reopen to make changes.`
-    : 'Required for submission: report content and at least one screenshot.';
+    : isReport
+      ? 'Required to close the report: report content and at least one screenshot.'
+      : 'Required for submission: report content and at least one screenshot.';
+  $('submitBtn').textContent = isReport ? 'Close report' : 'Submit';
 
   setSaveState(locked ? 'Locked' : 'Ready', '');
   renderList();
@@ -145,7 +162,11 @@ async function saveNow() {
     if (result.git_warning) showGitWarning(result.git_warning); else clearGitWarning();
     saving = false;
     if (queuedSave) { queuedSave = false; return saveNow(); }
-    api('/api/tickets').then(list => { tickets = list; renderList(); }).catch(() => {});
+    Promise.all([api('/api/tickets'), api('/api/reports')]).then(([ticketList, reportList]) => {
+      tickets = ticketList;
+      reports = reportList;
+      renderList();
+    }).catch(() => {});
     return true;
   } catch (e) {
     saving = false;
@@ -172,10 +193,13 @@ async function submitTicket() {
     }
     return;
   }
+  const isReport = currentKey.startsWith('reports/');
   const ok = await confirmDialog({
-    title: 'Submit this assignment?',
-    message: 'Submitting locks the report for review. You can reopen it later if changes are needed.',
-    okText: 'Submit'
+    title: isReport ? 'Close this incident report?' : 'Submit this assignment?',
+    message: isReport
+      ? 'Closing locks the report and publishes it to the portfolio and generated write-up. You can reopen it later if changes are needed.'
+      : 'Submitting locks the report for review. You can reopen it later if changes are needed.',
+    okText: isReport ? 'Close report' : 'Submit'
   });
   if (!ok) return;
   setButtonLoading($('submitBtn'), true, 'Submitting…');
@@ -192,8 +216,9 @@ async function submitTicket() {
 
 async function reopenTicket() {
   if (!currentKey || !locked) return;
+  const isReport = currentKey.startsWith('reports/');
   const ok = await confirmDialog({
-    title: 'Reopen this assignment?',
+    title: isReport ? 'Reopen this incident report?' : 'Reopen this assignment?',
     message: 'Reopening makes the report editable again and clears the closed date.',
     okText: 'Reopen',
     danger: true
@@ -215,7 +240,8 @@ async function setStatus(status) {
       body: JSON.stringify({ status })
     });
     if (result && result.git_warning) showGitWarning(result.git_warning); else clearGitWarning();
-    toast(status === 'closed' ? 'Assignment closed.' : 'Assignment reopened.', 'ok');
+    const isReport = currentKey.startsWith('reports/');
+    toast(status === 'closed' ? (isReport ? 'Report closed.' : 'Assignment closed.') : (isReport ? 'Report reopened.' : 'Assignment reopened.'), 'ok');
     activeTab = status === 'closed' ? 'closed' : 'open';
     setTab(activeTab);
     await refresh(currentKey);
@@ -239,8 +265,17 @@ function exportChoice(action='download') {
     const cancel = $('downloadCancelBtn');
     const ticketBtn = $('downloadTicketBtn');
     const reportBtn = $('downloadReportBtn');
+    const isReport = String(currentKey || '').startsWith('reports/');
     $('downloadModalTitle').textContent = action === 'copy' ? 'Copy markdown' : 'Download';
     $('downloadModalMsg').textContent = action === 'copy' ? 'Choose what to copy to the clipboard.' : 'Choose what to download.';
+    $('downloadTicketLabel').textContent = isReport ? 'Incident report (metadata + report)' : 'Ticket (assignment + report)';
+    $('downloadTicketDesc').textContent = isReport
+      ? 'Full markdown including the incident ID, title, and report.'
+      : 'Full markdown including the assignment brief.';
+    $('downloadReportLabel').textContent = isReport ? 'Report only' : 'Report only';
+    $('downloadReportDesc').textContent = isReport
+      ? 'Only the investigation report blocks.'
+      : 'Only the investigation report (Part 2).';
     modal.classList.add('show');
     modal.setAttribute('aria-hidden', 'false');
     const cleanup = (value) => {
@@ -292,12 +327,13 @@ async function downloadReport() {
 }
 async function deleteTicket() {
   if (!currentKey || !currentTicket) return;
+  const isReport = currentKey.startsWith('reports/');
   const rawMeta = currentTicket.meta || {};
-  const title = (rawMeta.id || rawMeta.ID || 'Assignment') + ' — ' + (rawMeta.title || rawMeta.Title || 'Untitled assignment');
+  const title = (rawMeta.id || rawMeta.ID || (isReport ? 'Report' : 'Assignment')) + ' — ' + (rawMeta.title || rawMeta.Title || (isReport ? 'Untitled incident report' : 'Untitled assignment'));
   const ok = await confirmDialog({
-    title: 'Delete this ticket?',
+    title: isReport ? 'Delete this incident report?' : 'Delete this ticket?',
     message: `This will permanently delete "${title}" and its local files (report and screenshots). This cannot be undone.`,
-    okText: 'Delete ticket',
+    okText: isReport ? 'Delete report' : 'Delete ticket',
     danger: true
   });
   if (!ok) return;
@@ -306,7 +342,7 @@ async function deleteTicket() {
     clearTimeout(saveTimer);
     saveTimer = null;
     const result = await api('/api/delete?key=' + encodeURIComponent(currentKey), { method: 'POST', body: '{}' });
-    toast('Ticket deleted.', 'ok');
+    toast(isReport ? 'Report deleted.' : 'Ticket deleted.', 'ok');
     currentKey = null;
     currentTicket = null;
     await refresh();

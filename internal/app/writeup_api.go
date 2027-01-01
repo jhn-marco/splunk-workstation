@@ -21,10 +21,11 @@ var writeupDocSpecs = []struct {
 	PortfolioFile string
 }{
 	{Kind: "assignments", Title: "Assignment Write-up", File: "docs/WRITEUP.md", PortfolioFile: "splunktutorial/tutorial-write-up.md"},
+	{Kind: "reports", Title: "Reports Write-up", File: "docs/REPORTS_WRITEUP.md", PortfolioFile: "reports/reports-write-up.md"},
 	{Kind: "ctf", Title: "CTF Write-up", File: "docs/CTF_WRITEUP.md", PortfolioFile: "splunkbotsv3/botsv3-write-up.md"},
 }
 
-// WriteupDocs loads the generated assignment and CTF write-ups for the viewer.
+// WriteupDocs loads the generated assignment, reports, and CTF write-ups for the viewer.
 func (a *App) WriteupDocs() []WriteupDoc {
 	return a.loadWriteupDocs()
 }

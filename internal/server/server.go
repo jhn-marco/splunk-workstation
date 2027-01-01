@@ -102,11 +102,12 @@ func NewWithWebDir(a *app.App, webDir string) http.Handler {
 	mux.Handle("/assets/", assets)
 	mux.HandleFunc("/files/", func(w http.ResponseWriter, r *http.Request) {
 		p := strings.Split(strings.TrimPrefix(r.URL.Path, "/files/"), "/")
-		if len(p) != 4 || p[2] != "screenshots" {
+		if len(p) < 4 || p[len(p)-2] != "screenshots" {
 			http.NotFound(w, r)
 			return
 		}
-		path, ok := s.app.ScreenshotFile(p[0]+"/"+p[1], p[3])
+		key := strings.Join(p[:len(p)-2], "/")
+		path, ok := s.app.ScreenshotFile(key, p[len(p)-1])
 		if !ok {
 			http.NotFound(w, r)
 			return

@@ -50,7 +50,10 @@ func (a *App) hydrateTicketsFromPortfolio() error {
 	if err := hydrateTicketMirror(filepath.Join(a.cfg.PortfolioDir, "splunktutorial", "assignments"), a.cfg.TicketsDir, "level-", isAssignmentEvidence); err != nil {
 		return err
 	}
-	return hydrateTicketMirror(filepath.Join(a.cfg.PortfolioDir, "splunkbotsv3", "ctf"), filepath.Join(a.cfg.TicketsDir, "ctf"), "", isCTFEvidence)
+	if err := hydrateTicketMirror(filepath.Join(a.cfg.PortfolioDir, "splunkbotsv3", "ctf"), filepath.Join(a.cfg.TicketsDir, "ctf"), "", isCTFEvidence); err != nil {
+		return err
+	}
+	return hydrateTicketMirror(filepath.Join(a.cfg.PortfolioDir, "reports"), filepath.Join(a.cfg.TicketsDir, "reports"), "", isReportEvidence)
 }
 
 func hydrateTicketMirror(srcRoot, dstRoot, prefix string, allowed func(string) bool) error {
@@ -119,9 +122,10 @@ func (a *App) syncPortfolioLocked(message string) string {
 
 	tutorialDir := filepath.Join(a.cfg.PortfolioDir, "splunktutorial")
 	botsDir := filepath.Join(a.cfg.PortfolioDir, "splunkbotsv3")
+	reportsDir := filepath.Join(a.cfg.PortfolioDir, "reports")
 	assignDir := filepath.Join(tutorialDir, "assignments")
 	ctfDir := filepath.Join(botsDir, "ctf")
-	for _, dir := range []string{assignDir, ctfDir} {
+	for _, dir := range []string{assignDir, ctfDir, reportsDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return "portfolio auto-sync failed: " + err.Error()
 		}
@@ -134,8 +138,11 @@ func (a *App) syncPortfolioLocked(message string) string {
 	if err := mirrorTicketEvidence(filepath.Join(a.cfg.TicketsDir, "ctf"), ctfDir, "", isCTFEvidence, nil); err != nil {
 		return "portfolio auto-sync failed: " + err.Error()
 	}
+	if err := mirrorTicketEvidence(filepath.Join(a.cfg.TicketsDir, "reports"), reportsDir, "", isReportEvidence, isReportPublished); err != nil {
+		return "portfolio auto-sync failed: " + err.Error()
+	}
 
-	if err := a.writePortfolioWriteups(tutorialDir, botsDir); err != nil {
+	if err := a.writePortfolioWriteups(tutorialDir, botsDir, reportsDir); err != nil {
 		return "portfolio auto-sync failed: " + err.Error()
 	}
 	if err := a.copyPortfolioAssets(tutorialDir, botsDir, &warnings); err != nil {
@@ -191,7 +198,19 @@ func isCTFEvidence(rel string) bool {
 	return base == "report.md" || base == ".status" || base == ".ctf" || strings.HasSuffix(base, ".spl")
 }
 
+func isReportEvidence(rel string) bool {
+	base := filepath.Base(rel)
+	if filepath.Base(filepath.Dir(rel)) == "screenshots" {
+		return imgRe.MatchString(base)
+	}
+	return base == "incident.md" || base == "report.md" || base == ".status" || strings.HasSuffix(base, ".spl")
+}
+
 func isAssignmentPublished(dir string) bool {
+	return readStatus(dir).Status == "closed"
+}
+
+func isReportPublished(dir string) bool {
 	return readStatus(dir).Status == "closed"
 }
 
@@ -336,14 +355,20 @@ func pruneExtraFiles(root string, keep map[string]bool) error {
 	return nil
 }
 
-func (a *App) writePortfolioWriteups(tutorialDir, botsDir string) error {
-	assignDoc, ctfDoc, err := renderWriteups(a.writeupConfigFor(a.cfg.PortfolioTemplateDir, "assignments", "ctf"))
+func (a *App) writePortfolioWriteups(tutorialDir, botsDir, reportsDir string) error {
+	cfg := a.writeupConfigFor(a.cfg.PortfolioTemplateDir, "assignments", "ctf")
+	assignDoc, ctfDoc, err := renderWriteups(cfg)
+	if err != nil {
+		return err
+	}
+	reportsDoc, err := renderReportsWriteup(cfg)
 	if err != nil {
 		return err
 	}
 	for _, item := range []struct{ path, content string }{
 		{filepath.Join(tutorialDir, "tutorial-write-up.md"), assignDoc},
 		{filepath.Join(botsDir, "botsv3-write-up.md"), ctfDoc},
+		{filepath.Join(reportsDir, "reports-write-up.md"), reportsDoc},
 	} {
 		if err := os.WriteFile(item.path, []byte(item.content), 0o644); err != nil {
 			return err
@@ -369,10 +394,12 @@ func (a *App) copyPortfolioAssets(tutorialDir, botsDir string, warnings *[]strin
 			payload, err := json.Marshal(struct {
 				Tutorial string            `json:"tutorial"`
 				Botsv3   string            `json:"botsv3"`
+				Reports  string            `json:"reports"`
 				Docs     map[string]string `json:"docs"`
 			}{
 				Tutorial: docs["splunktutorial/tutorial-write-up.md"],
 				Botsv3:   docs["splunkbotsv3/botsv3-write-up.md"],
+				Reports:  docs["reports/reports-write-up.md"],
 				Docs:     docs,
 			})
 			if err != nil {

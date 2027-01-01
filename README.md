@@ -1,33 +1,37 @@
 # splunk-workspace
 
-A local, zero-dependency Go + JavaScript workspace for writing Splunk investigation reports and practicing BOTSv3 Capture the Flag challenges, plus the Splunk lab environment that backs it. Tickets and CTF progress are stored as plain markdown/JSON files and automatically committed and pushed to Git.
+A local, zero-dependency Go + JavaScript workspace for writing Splunk investigation reports, standalone incident reports, and practicing BOTSv3 Capture the Flag challenges, plus the Splunk lab environment that backs it. Tickets, incident reports, and CTF progress are stored as plain markdown/JSON files and automatically committed and pushed to Git.
 
 ## Write-ups & public portfolio
 
 The generated local write-ups are here:
 
 - [Assignment Write-up](docs/WRITEUP.md) — assignment progress, SPL deep dives, and evidence.
+- [Reports Write-up](docs/REPORTS_WRITEUP.md) — standalone incident reports, detection analysis, IOCs, containment, and evidence.
 - [CTF Write-up](docs/CTF_WRITEUP.md) — BOTSv3 scoreboard, solved-question notes, and hints revealed.
 
-Inside the app, open **Portfolio write-ups** in the sidebar to read, copy, or download either document. Click any screenshot in the viewer to open a larger preview (or open it in a new tab).
+Inside the app, open **Portfolio write-ups** in the sidebar to read, copy, or download any of the three documents. Click any screenshot in the viewer to open a larger preview (or open it in a new tab).
 
 A public storage copy lives in the sibling repo `../writeups` (`git@github.com:jhn-marco/splunk-investigation-writeups.git`), arranged for GitHub browsing and GitHub Pages:
 
 ```text
 writeups/
-├── index.html                          # web-based viewer (two tabs, TOC, section filter)
+├── index.html                          # web-based viewer (three tabs, TOC, section filter)
 ├── README.md
 ├── splunktutorial/
 │   ├── tutorial-write-up.md            # link-rewritten assignment write-up
 │   ├── assignments/                    # level-01..05 briefs, reports, SPL, screenshots
 │   └── tutorialdata.zip                # synthetic Buttercup Games logs
+├── reports/
+│   ├── reports-write-up.md             # link-rewritten standalone incident reports write-up
+│   └── inc-01-.../                     # incident.md, report.md, SPL, screenshots
 └── splunkbotsv3/
     ├── botsv3-write-up.md              # link-rewritten CTF write-up
     ├── ctf/                            # CTF reports, SPL, screenshots
     └── questions.csv                   # prompts only (no answers or hints)
 ```
 
-Every auto-commit action in this app (import, submit, save, screenshot, CTF hint/flag/reset) also syncs and pushes that portfolio repo. Failures there surface as a `git_warning` without blocking the action. Enable GitHub Pages on `main` / root of `writeups` to serve `index.html`.
+Every auto-commit action in this app (import, new report, submit/close, save, screenshot, CTF hint/flag/reset) also syncs and pushes that portfolio repo. Failures there surface as a `git_warning` without blocking the action. Enable GitHub Pages on `main` / root of `writeups` to serve `index.html`.
 
 ## Layout
 
@@ -41,7 +45,7 @@ web/                  embedded single-page UI (index.html + assets/)
 docs/                 generated write-ups, templates, architecture notes
 ctf/                  BOTSv3 CTF question, answer, and hint CSVs (default bank)
 data/                 example assignment brief markdown
-tickets/              investigation tickets (level-01..05) and CTF progress (ctf/)
+tickets/              investigation tickets (level-01..05), standalone reports (reports/), and CTF progress (ctf/)
 lab/                  Splunk lab apps (BOTSv3) and tutorialdata.zip
 ```
 
@@ -85,13 +89,24 @@ docker run --rm -p 127.0.0.1:8080:8080 \
 
 ## Tickets
 
-The workspace repo tracks only each ticket's `assignment.md` (the imported assignment brief, Part 1). All other ticket data — `report.md` (investigation report, Part 2), `*.spl` (saved query), `screenshots/` (evidence images), `.status`, and `.ctf` — is stored in the sibling `../writeups` repo. On startup the app restores missing or older ticket data from `../writeups`, and `syncportfolio` mirrors changes back there.
+The workspace repo tracks only each assignment ticket's `assignment.md` (the imported assignment brief, Part 1). All other ticket data — `report.md` (investigation report, Part 2), `*.spl` (saved query), `screenshots/` (evidence images), `.status`, `.ctf`, and standalone report folders under `tickets/reports/` — is stored in the sibling `../writeups` repo. On startup the app restores missing or older ticket data from `../writeups`, and `syncportfolio` mirrors changes back there.
 
 Legacy combined `report.md` files (Part 1 + Part 2 in one file) are still supported for backward compatibility. The app will not create the tickets folder automatically.
 
+## Standalone incident reports
+
+Use the **Assignments / Reports / Capture the Flag** switch in the sidebar and choose **Reports**. Click **New report**, enter an Incident ID and title, and the app creates `tickets/reports/<slug>/` with:
+
+- `incident.md` — Incident ID and title metadata (the standalone equivalent of an assignment brief).
+- `report.md` — the block editor report, starting empty.
+- `.status` — open/closed state and closed date.
+- optional `.spl` files and `screenshots/` evidence.
+
+Standalone reports are not tied to an assignment brief or CTF question. They reuse the same report block editor, screenshot upload/paste/drop, markdown rendering, auto-save, copy/download export, and git/portfolio flow. Use the incident presets **Incident Header**, **Incident Overview**, **Detection & Query Analysis**, **Indicators of Compromise (IOCs)**, and **Containment & Remediation**, or add custom markdown sections.
+
 ## Capture the Flag (BOTSv3)
 
-Use the **Assignments / Capture the Flag** switch in the sidebar to enter CTF mode. The server loads the question bank at startup; answers and hints are never sent to the browser before reveal.
+Use the **Assignments / Reports / Capture the Flag** switch in the sidebar to enter CTF mode. The server loads the question bank at startup; answers and hints are never sent to the browser before reveal.
 
 - Each question is stored under `tickets/ctf/qNNN/` (`.ctf`, `.status`, and optionally `report.md`, `.spl`, `screenshots/`) and auto-commits and pushes to the `writeups` repo on every save, including unsolved questions. No empty `report.md` is created or pushed unless you add a report.
 - Flags are matched exactly (case-sensitive) against `ctf_answers.csv`. The report is optional: submitting a correct flag alone awards the base points, regardless of hints revealed.
@@ -100,12 +115,13 @@ Use the **Assignments / Capture the Flag** switch in the sidebar to enter CTF mo
 
 ## Auto-generated write-ups
 
-Two portfolio write-ups are regenerated in the `../writeups` repo on every ticket action and committed with the change. Only closed assignments and solved CTF questions appear in the write-up text; open assignments are left out of both the write-ups and mirrored evidence, while all saved CTF evidence is mirrored to `splunkbotsv3/ctf/` immediately:
+Three portfolio write-ups are regenerated in the `../writeups` repo on every ticket action and committed with the change. Only closed assignments, closed standalone reports, and solved CTF questions appear in the write-up text; open assignments and reports are left out of both the write-ups and mirrored evidence, while all saved CTF evidence is mirrored to `splunkbotsv3/ctf/` immediately:
 
 - `splunktutorial/tutorial-write-up.md` — assignment progress plus a deep dive for every assignment: SPL, query explanation, findings, verdict/limitations, recommendations, and all screenshots.
+- `reports/reports-write-up.md` — standalone incident report progress plus a deep dive for every closed report: incident header, overview, detection/query analysis, IOCs, containment/remediation, custom sections, and all screenshots. Closed reports are mirrored to `reports/<slug>/`; open reports stay local.
 - `splunkbotsv3/botsv3-write-up.md` — CTF scoreboard (solved points), solved notes, and hints revealed.
 
-They are derived from current state (no answers/hint text). Edit framing in `docs/templates/` (`writeup-intro.md`, `writeup-outro.md`, `ctf-writeup-intro.md`, `ctf-writeup-outro.md`); the generator only replaces the marked auto section. Manual regen: `go run ./cmd/writeup`.
+They are derived from current state (no answers/hint text). Edit framing in `docs/templates/` (`writeup-intro.md`, `writeup-outro.md`, `reports-writeup-intro.md`, `reports-writeup-outro.md`, `ctf-writeup-intro.md`, `ctf-writeup-outro.md`) and the public viewer templates in `docs/templates/portfolio/`; the generator only replaces the marked auto section. Manual regen: `go run ./cmd/writeup`.
 
 ## Security
 

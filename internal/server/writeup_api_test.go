@@ -19,6 +19,9 @@ func TestWriteupsAPI(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(docs, "WRITEUP.md"), []byte("# Assignment Write-up\n\nBody."), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(docs, "REPORTS_WRITEUP.md"), []byte("# Reports Write-up\n\nIncident body."), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	s := &Server{app: app.New(app.Config{TicketsDir: t.TempDir(), TicketsRepo: root})}
 
 	req := httptest.NewRequest("GET", "/api/writeups", nil)
@@ -33,8 +36,8 @@ func TestWriteupsAPI(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatal(err)
 	}
-	if len(resp.Docs) != 2 {
-		t.Fatalf("docs = %d, want 2", len(resp.Docs))
+	if len(resp.Docs) != 3 {
+		t.Fatalf("docs = %d, want 3", len(resp.Docs))
 	}
 	byKind := map[string]app.WriteupDoc{}
 	for _, d := range resp.Docs {
@@ -43,6 +46,10 @@ func TestWriteupsAPI(t *testing.T) {
 	a := byKind["assignments"]
 	if !a.Exists || a.Title != "Assignment Write-up" || a.File != "docs/WRITEUP.md" || a.Content != "# Assignment Write-up\n\nBody." || a.Updated == "" {
 		t.Fatalf("assignment doc = %+v", a)
+	}
+	reports := byKind["reports"]
+	if !reports.Exists || reports.Title != "Reports Write-up" || reports.File != "docs/REPORTS_WRITEUP.md" || reports.Content != "# Reports Write-up\n\nIncident body." || reports.Updated == "" {
+		t.Fatalf("reports doc = %+v", reports)
 	}
 	ctf := byKind["ctf"]
 	if ctf.Exists || ctf.Title != "CTF Write-up" || ctf.File != "docs/CTF_WRITEUP.md" || ctf.Content != "" {

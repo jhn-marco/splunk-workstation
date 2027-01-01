@@ -13,7 +13,7 @@ import (
 )
 
 var (
-	keyRe   = regexp.MustCompile(`^(level-0[1-5]/[a-z0-9][a-z0-9-]*|ctf/q[0-9]+)$`)
+	keyRe   = regexp.MustCompile(`^(level-0[1-5]/[a-z0-9][a-z0-9-]*|ctf/q[0-9]+|reports/[a-z0-9][a-z0-9-]*)$`)
 	part2Re = regexp.MustCompile(`(?m)^#\s*PART 2`)
 	rowRe   = regexp.MustCompile("^\\|\\s*(.+?)\\s*\\|\\s*(.+?)\\s*\\|\\s*$")
 	slugRe  = regexp.MustCompile(`[^a-z0-9]+`)
@@ -77,6 +77,9 @@ func readText(path string) (string, bool) {
 
 func reportPath(dir string) string     { return filepath.Join(dir, "report.md") }
 func assignmentPath(dir string) string { return filepath.Join(dir, "assignment.md") }
+func incidentPath(dir string) string   { return filepath.Join(dir, "incident.md") }
+
+func isReportKey(key string) bool { return strings.HasPrefix(key, "reports/") }
 
 func removeIfPresent(path string) error {
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
@@ -90,12 +93,23 @@ func removeIfPresent(path string) error {
 func loadParts(dir string) (p1, p2 string, ok bool) {
 	reportRaw, hasReport := readText(reportPath(dir))
 	assignRaw, hasAssign := readText(assignmentPath(dir))
+	incidentRaw, hasIncident := readText(incidentPath(dir))
 
 	switch {
 	case hasAssign:
 		p1 = strings.TrimSpace(assignRaw)
 		if hasReport {
 			// New format: report.md is part 2 only (or may be legacy combined; tolerate).
+			if _, rp2 := splitReport(reportRaw); part2Re.MatchString(reportRaw) {
+				p2 = rp2
+			} else {
+				p2 = reportRaw
+			}
+		}
+		return p1, p2, true
+	case hasIncident:
+		p1 = strings.TrimSpace(incidentRaw)
+		if hasReport {
 			if _, rp2 := splitReport(reportRaw); part2Re.MatchString(reportRaw) {
 				p2 = rp2
 			} else {
@@ -258,6 +272,28 @@ func (a *App) assignmentLocations() []ticketLocation {
 	return out
 }
 
+// reportLocations lists standalone report folders in deterministic order.
+func (a *App) reportLocations() []ticketLocation {
+	base := filepath.Join(a.cfg.TicketsDir, "reports")
+	entries, err := os.ReadDir(base)
+	if err != nil {
+		return nil
+	}
+	var out []ticketLocation
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		key := "reports/" + entry.Name()
+		if !keyRe.MatchString(key) {
+			continue
+		}
+		out = append(out, ticketLocation{Key: key, Dir: filepath.Join(base, entry.Name())})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
+	return out
+}
+
 // ticketSplFiles returns the ticket's .spl files in deterministic order.
 func ticketSplFiles(dir string) []string {
 	files, _ := filepath.Glob(filepath.Join(dir, "*.spl"))
@@ -304,6 +340,82 @@ func (a *App) ListTickets() []map[string]string {
 		out = append(out, map[string]string{"key": loc.Key, "id": m.ID, "title": m.Title, "level": m.Level, "category": m.Category, "status": st.Status, "submitted": st.Submitted, "updated": updated})
 	}
 	return out
+}
+
+// ListReports returns standalone incident report summaries for the sidebar.
+func (a *App) ListReports() []map[string]string {
+	out := []map[string]string{}
+	for _, loc := range a.reportLocations() {
+		p1, _, ok := loadParts(loc.Dir)
+		if !ok {
+			continue
+		}
+		m := parseMeta(p1)
+		st := readStatus(loc.Dir)
+		updated := ""
+		for _, name := range []string{"report.md", "incident.md"} {
+			if info, err := os.Stat(filepath.Join(loc.Dir, name)); err == nil {
+				updated = info.ModTime().Format("2006-01-02 15:04")
+				if name == "report.md" {
+					break
+				}
+			}
+		}
+		out = append(out, map[string]string{"key": loc.Key, "id": m.ID, "title": m.Title, "status": st.Status, "submitted": st.Submitted, "updated": updated})
+	}
+	return out
+}
+
+func incidentMetaMarkdown(id, title string) string {
+	clean := func(s string) string {
+		s = strings.ReplaceAll(s, "\r", " ")
+		s = strings.ReplaceAll(s, "\n", " ")
+		s = strings.ReplaceAll(s, "|", "/")
+		s = strings.ReplaceAll(s, "`", "'")
+		return strings.TrimSpace(s)
+	}
+	return "# Incident\n\n| Field | Details |\n| --- | --- |\n| Incident ID | `" + clean(id) + "` |\n| Incident Title | `" + clean(title) + "` |\n"
+}
+
+// CreateReport creates a standalone incident report not tied to an assignment or CTF question.
+func (a *App) CreateReport(id, title string) (map[string]any, error) {
+	id = strings.TrimSpace(id)
+	title = strings.TrimSpace(title)
+	if id == "" || title == "" {
+		return nil, httpErr(400, "incident ID and title are required")
+	}
+	s := slug(id + " " + title)
+	if s == "" {
+		return nil, httpErr(400, "incident ID and title must contain letters or numbers")
+	}
+	key := "reports/" + s
+	dir, ok := a.dirOf(key)
+	if !ok {
+		return nil, httpErr(400, "invalid report key")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "incident.md")); err == nil {
+		return map[string]any{"key": key, "existed": true}, nil
+	}
+	if _, err := os.Stat(reportPath(dir)); err == nil {
+		return map[string]any{"key": key, "existed": true}, nil
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "screenshots"), 0o755); err != nil {
+		return nil, httpErr(500, "could not create report folder")
+	}
+	if err := os.WriteFile(incidentPath(dir), []byte(incidentMetaMarkdown(id, title)), 0o644); err != nil {
+		return nil, httpErr(500, "could not write incident metadata")
+	}
+	if err := os.WriteFile(reportPath(dir), []byte(render(nil)), 0o644); err != nil {
+		return nil, httpErr(500, "could not write report")
+	}
+	if err := writeStatus(dir, status{Status: "open"}); err != nil {
+		return nil, httpErr(500, "could not write report status")
+	}
+	resp := map[string]any{"key": key, "existed": false}
+	if warn := a.gitCommitTicket(dir, ticketCommitID(dir, key)+": report created"); warn != "" {
+		resp["git_warning"] = warn
+	}
+	return resp, nil
 }
 
 // ImportTicket imports a Part 1 assignment brief and creates a fresh report template.
@@ -430,8 +542,9 @@ func (a *App) SaveTicket(key string, raw []byte) (map[string]any, error) {
 			return nil, httpErr(500, "could not remove empty report")
 		}
 	}
-	// Opportunistically migrate legacy combined file to split files.
-	if !isCTFKey {
+	// Opportunistically migrate legacy combined assignment files to split files.
+	// Standalone reports use incident.md instead of assignment.md.
+	if !isCTFKey && !isReportKey(key) {
 		if _, err := os.Stat(filepath.Join(dir, "assignment.md")); err != nil {
 			_ = os.WriteFile(filepath.Join(dir, "assignment.md"), []byte(strings.TrimSpace(p1)+"\n"), 0o644)
 		}
@@ -439,7 +552,7 @@ func (a *App) SaveTicket(key string, raw []byte) (map[string]any, error) {
 	legacy := blocksToLegacyMap(blocks)
 	if v := strings.TrimSpace(legacy["spl"]); v != "" {
 		name := "query.spl"
-		if !isCTFKey {
+		if !isCTFKey && !isReportKey(key) {
 			name = queryFile(parseMeta(p1))
 		}
 		os.WriteFile(filepath.Join(dir, name), []byte(v+"\n"), 0o644)
@@ -555,6 +668,10 @@ func (a *App) SaveScreenshot(key, contentType string, data []byte) (map[string]a
 		if warn := a.gitCommitTicket(dir, "CTF "+strings.TrimPrefix(key, "ctf/q")+": screenshot"); warn != "" {
 			resp["git_warning"] = warn
 		}
+	} else if isReportKey(key) {
+		if warn := a.gitCommitTicket(dir, ticketCommitID(dir, key)+": screenshot"); warn != "" {
+			resp["git_warning"] = warn
+		}
 	}
 	return resp, nil
 }
@@ -577,6 +694,10 @@ func (a *App) DeleteScreenshot(key, name string) (map[string]any, error) {
 	resp := map[string]any{"ok": true}
 	if strings.HasPrefix(key, "ctf/") {
 		if warn := a.gitCommitTicket(dir, "CTF "+strings.TrimPrefix(key, "ctf/q")+": remove screenshot"); warn != "" {
+			resp["git_warning"] = warn
+		}
+	} else if isReportKey(key) {
+		if warn := a.gitCommitTicket(dir, ticketCommitID(dir, key)+": remove screenshot"); warn != "" {
 			resp["git_warning"] = warn
 		}
 	}

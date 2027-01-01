@@ -3,9 +3,13 @@ async function setMode(m) {
   try { localStorage.setItem('spl-ticketing.mode.v1', m); } catch (e) { /* keep in-memory only */ }
   document.querySelectorAll('[data-mode]').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === m));
   $('assignTools').style.display = m === 'assignments' ? '' : 'none';
+  $('reportsTools').style.display = m === 'reports' ? '' : 'none';
+  $('searchTools').style.display = m === 'ctf' ? 'none' : '';
+  $('assignFilter').style.display = m === 'ctf' ? 'none' : '';
   $('ctfScore').style.display = m === 'ctf' ? '' : 'none';
   $('ctfTools').style.display = m === 'ctf' ? '' : 'none';
-  $('search').placeholder = m === 'ctf' ? 'Find question...' : 'Find assignment...';
+  $('search').placeholder = m === 'ctf' ? 'Find question...' : m === 'reports' ? 'Find report...' : 'Find assignment...';
+  $('search').setAttribute('aria-label', m === 'reports' ? 'Search reports' : 'Search assignments');
   $('search').value = '';
   currentKey = null;
   currentTicket = null;
@@ -17,8 +21,43 @@ async function setMode(m) {
   if (m === 'ctf') await loadCTF();
   else renderList();
 }
+function renderReportsList() {
+  updateCounts();
+  const q = $('search').value.trim().toLowerCase();
+  const rows = sortTicketRows(reports
+    .filter(r => activeTab === 'all' ? true : activeTab === 'open' ? (r.status || 'open') === 'open' : r.status === activeTab)
+    .filter(r => !q || [r.id, r.title].join(' ').toLowerCase().includes(q)));
+  if (!rows.length) {
+    const emptyText = reports.length
+      ? ({ all:'No reports match this filter.', open:'No open reports.', closed:'No closed reports yet. Close a report to see it here.' }[activeTab] || 'No reports match this filter.')
+      : 'No reports yet. Click New report to create a standalone incident report.';
+    $('list').innerHTML = `<div class="empty-list">${emptyText}</div>`;
+    return;
+  }
+  let html = '<div class="group-items">';
+  rows.forEach(r => {
+    const meta = [r.status === 'closed' ? `Closed${r.submitted ? ` · ${fmtDate(r.submitted)}` : ''}` : statusLabel(r.status || 'open')].filter(Boolean).join(' · ');
+    html += `
+      <button type="button" class="nav-item ${r.key === currentKey ? 'selected' : ''}" data-key="${esc(r.key)}" title="${esc((r.id || 'Report') + ' — ' + (r.title || 'Untitled report'))}">
+        <div class="nav-main">
+          <span class="nav-id">${esc(r.id || 'Report')}</span>
+          <span class="nav-rail">${esc(r.id || 'R')}</span>
+          <span class="nav-title" title="${esc(r.title || 'Untitled report')}">${esc(r.title || 'Untitled report')}</span>
+          <span class="nav-meta">${esc(meta)}</span>
+        </div>
+      </button>`;
+  });
+  html += '</div>';
+  $('list').innerHTML = html;
+  $('list').querySelectorAll('[data-key]').forEach(btn => btn.addEventListener('click', async () => {
+    const key = btn.dataset.key;
+    if (key === currentKey) { await closeTicket(); return; }
+    await openTicket(key);
+  }));
+}
 function renderList() {
   if (mode === 'ctf') { renderCTFList(); return; }
+  if (mode === 'reports') { renderReportsList(); return; }
   updateCounts();
   const rows = filteredTickets();
   if (!rows.length) {
@@ -81,11 +120,14 @@ function setTab(tab) {
   renderList();
 }
 async function refresh(selectKey) {
-  tickets = await api('/api/tickets');
+  const [ticketList, reportList] = await Promise.all([api('/api/tickets'), api('/api/reports')]);
+  tickets = ticketList;
+  reports = reportList;
   renderList();
   if (selectKey) await openTicket(selectKey);
   else if (currentKey) {
-    const exists = tickets.find(t => t.key === currentKey);
+    const list = mode === 'reports' ? reports : tickets;
+    const exists = list.find(t => t.key === currentKey);
     if (!exists) { currentKey = null; currentTicket = null; showEmpty(); }
     else renderList();
   }
@@ -97,6 +139,75 @@ $('sidebarToggle').addEventListener('click', () => {
   btn.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Minimize sidebar');
   btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   btn.title = collapsed ? 'Expand sidebar' : 'Minimize sidebar';
+});
+
+function newReportDialog() {
+  return new Promise(resolve => {
+    const modal = $('newReportModal');
+    const idInput = $('newReportId');
+    const titleInput = $('newReportTitle');
+    const errorEl = $('newReportError');
+    const cancelBtn = $('newReportCancelBtn');
+    const createBtn = $('newReportCreateBtn');
+    idInput.value = '';
+    titleInput.value = '';
+    errorEl.textContent = '';
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+    const cleanup = (value) => {
+      modal.classList.remove('show');
+      modal.setAttribute('aria-hidden', 'true');
+      cancelBtn.onclick = null;
+      createBtn.onclick = null;
+      modal.onclick = null;
+      document.removeEventListener('keydown', onKey);
+      resolve(value);
+    };
+    const submit = () => {
+      const id = idInput.value.trim();
+      const title = titleInput.value.trim();
+      if (!id || !title) {
+        errorEl.textContent = 'Enter both an incident ID and a title.';
+        (!id ? idInput : titleInput).focus();
+        return;
+      }
+      cleanup({ id, title });
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') cleanup(null);
+      if (e.key === 'Enter' && (document.activeElement === idInput || document.activeElement === titleInput)) {
+        e.preventDefault();
+        submit();
+      }
+    };
+    cancelBtn.onclick = () => cleanup(null);
+    createBtn.onclick = submit;
+    modal.onclick = (e) => { if (e.target === modal) cleanup(null); };
+    document.addEventListener('keydown', onKey);
+    setTimeout(() => idInput.focus(), 0);
+  });
+}
+
+$('newReportBtn').addEventListener('click', async () => {
+  const input = await newReportDialog();
+  if (!input) return;
+  setButtonLoading($('newReportBtn'), true, 'Creating…');
+  try {
+    const result = await api('/api/reports/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input)
+    });
+    await refresh();
+    setTab('all');
+    await openTicket(result.key);
+    if (result.git_warning) showGitWarning(result.git_warning);
+    toast(result.existed ? 'Report already existed; opened it.' : 'Report created.', 'ok');
+  } catch (e) {
+    showError(e.message || 'Could not create report.');
+  } finally {
+    setButtonLoading($('newReportBtn'), false);
+  }
 });
 
 $('importBtn').addEventListener('click', () => $('file').click());

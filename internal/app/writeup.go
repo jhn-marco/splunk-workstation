@@ -15,10 +15,12 @@ import (
 )
 
 const (
-	markerStart    = "<!-- BEGIN AUTO-GENERATED CONTENT — edit docs/templates/writeup-intro.md or docs/templates/writeup-outro.md instead -->"
-	markerEnd      = "<!-- END AUTO-GENERATED CONTENT -->"
-	ctfMarkerStart = "<!-- BEGIN AUTO-GENERATED CTF CONTENT — edit docs/templates/ctf-writeup-intro.md or docs/templates/ctf-writeup-outro.md instead -->"
-	ctfMarkerEnd   = "<!-- END AUTO-GENERATED CTF CONTENT -->"
+	markerStart        = "<!-- BEGIN AUTO-GENERATED CONTENT — edit docs/templates/writeup-intro.md or docs/templates/writeup-outro.md instead -->"
+	markerEnd          = "<!-- END AUTO-GENERATED CONTENT -->"
+	ctfMarkerStart     = "<!-- BEGIN AUTO-GENERATED CTF CONTENT — edit docs/templates/ctf-writeup-intro.md or docs/templates/ctf-writeup-outro.md instead -->"
+	ctfMarkerEnd       = "<!-- END AUTO-GENERATED CTF CONTENT -->"
+	reportsMarkerStart = "<!-- BEGIN AUTO-GENERATED REPORTS CONTENT — edit docs/templates/reports-writeup-intro.md or docs/templates/reports-writeup-outro.md instead -->"
+	reportsMarkerEnd   = "<!-- END AUTO-GENERATED REPORTS CONTENT -->"
 )
 
 // QuestionMeta is the only CTF bank data passed to the generator.
@@ -37,12 +39,14 @@ type writeupConfig struct {
 	// to "../tickets" (docs/ output). Portfolio sync uses "assignments" and "ctf".
 	AssignmentLinkPrefix string
 	CTFLinkPrefix        string
+	ReportLinkPrefix     string
 
 	// TemplatesDir overrides docs/templates under RepoRoot (used by portfolio sync).
 	TemplatesDir string
 
 	Assignments []assignment
 	CTF         []ctfWriteupQuestion
+	Reports     []standaloneReport
 }
 
 // ctfWriteupQuestion is a CTF question plus the ticket state needed to render
@@ -70,6 +74,17 @@ func (cfg writeupConfig) ctfLink(base string) string {
 	return link(cfg.CTFLinkPrefix, base)
 }
 
+func (cfg writeupConfig) reportPrefix() string {
+	if cfg.ReportLinkPrefix == "" {
+		return "../tickets/reports"
+	}
+	return cfg.ReportLinkPrefix
+}
+
+func (cfg writeupConfig) reportLink(base string) string {
+	return link(cfg.reportPrefix(), base)
+}
+
 func link(prefix, base string) string {
 	if prefix == "" {
 		prefix = "../tickets"
@@ -86,6 +101,22 @@ type assignment struct {
 	Screenshots                           []string
 	ReportBody                            string
 	ReportExists                          bool
+}
+
+// standaloneReport is an incident report that is not tied to an assignment
+// ticket or CTF question. Key is reports/<slug>.
+type standaloneReport struct {
+	ID, Title         string
+	Key               string
+	Status, Submitted string
+	Screenshots       []string
+	ReportBody        string
+	ReportExists      bool
+	IncidentExists    bool
+}
+
+func (r standaloneReport) slug() string {
+	return strings.TrimPrefix(r.Key, "reports/")
 }
 
 var deepDiveNotes = map[string]string{
@@ -145,6 +176,114 @@ func readOptional(path string) (string, error) {
 		return "", os.ErrNotExist
 	}
 	return string(b), err
+}
+
+// renderReportsWriteup produces the standalone incident reports write-up.
+func renderReportsWriteup(cfg writeupConfig) (string, error) {
+	templatesDir := cfg.templatesDir()
+	return renderTarget(templatesDir, "reports-writeup-intro.md", "reports-writeup-outro.md",
+		"# Splunk Investigation Workspace: Incident Reports Write-up\n\n", reportsMarkerStart, reportsMarkerEnd, renderReports(cfg))
+}
+
+func renderReports(cfg writeupConfig) string {
+	reports := cfg.Reports
+	var b strings.Builder
+	b.WriteString("## Incident report progress\n\n")
+	var published []standaloneReport
+	for _, r := range reports {
+		if r.Status == "closed" {
+			published = append(published, r)
+		}
+	}
+	fmt.Fprintf(&b, "%d of %d incident reports closed with a saved report and evidence.\n\n", len(published), len(reports))
+	b.WriteString("| Incident | Title | Status | Submitted | Report |\n")
+	b.WriteString("| --- | --- | --- | --- | --- |\n")
+	for _, r := range published {
+		id, title := r.ID, r.Title
+		if id == "" {
+			id = r.slug()
+		}
+		if title == "" {
+			title = strings.ReplaceAll(strings.ReplaceAll(r.slug(), "-", " "), "_", " ")
+		}
+		reportCell := "—"
+		if r.ReportExists {
+			reportCell = fmt.Sprintf("[Report](%s)", cfg.reportLink(r.slug()+"/report.md"))
+		}
+		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s |\n",
+			escapeCell(id), escapeCell(title), r.Status, r.Submitted, reportCell)
+	}
+	b.WriteString("\n## Incident deep dives\n\n")
+	for _, r := range published {
+		writeStandaloneReportDeepDive(&b, r, cfg)
+	}
+	return b.String()
+}
+
+func writeStandaloneReportDeepDive(b *strings.Builder, r standaloneReport, cfg writeupConfig) {
+	id, title := r.ID, r.Title
+	if id == "" {
+		id = r.slug()
+	}
+	if title == "" {
+		title = id
+	}
+	fmt.Fprintf(b, "### %s — %s\n\n", id, title)
+	statusLine := "**Status:** " + r.Status
+	if r.Submitted != "" {
+		statusLine += " · submitted " + r.Submitted
+	}
+	if r.ReportExists {
+		statusLine += fmt.Sprintf(" · [Report](%s)", cfg.reportLink(r.slug()+"/report.md"))
+	}
+	if r.IncidentExists {
+		statusLine += fmt.Sprintf(" · [Incident metadata](%s)", cfg.reportLink(r.slug()+"/incident.md"))
+	}
+	b.WriteString(statusLine + "\n\n")
+
+	sections := parseReportSections(r.ReportBody)
+	writeReportSubsection(b, "Incident header", sectionText(sections, "incident header", "incident title"))
+	writeReportSubsection(b, "Incident overview", sectionText(sections, "incident overview"))
+	writeReportSubsection(b, "Detection & query analysis", sectionText(sections, "detection & query analysis", "detection and query analysis", "detection & analysis", "detection and analysis"))
+	writeReportSubsection(b, "Indicators of Compromise (IOCs)", sectionText(sections, "indicators of compromise (iocs)", "indicators of compromise (ioc)", "indicators of compromise", "iocs", "ioc"))
+	writeReportSubsection(b, "Containment & remediation", sectionText(sections, "containment & remediation", "containment and remediation", "containment & remediation steps", "containment and remediation steps"))
+	for _, sec := range sections {
+		if standaloneKnownHeading(sec.heading) {
+			continue
+		}
+		text := cleanReportText(strings.Join(sec.lines, "\n"))
+		if text == "" {
+			continue
+		}
+		writeReportSubsection(b, titleCaseHeading(sec.heading), text)
+	}
+	b.WriteString(renderEvidence(assignment{
+		ID:          id,
+		Key:         r.slug(),
+		Screenshots: r.Screenshots,
+	}, cfg.reportPrefix()))
+}
+
+func standaloneKnownHeading(h string) bool {
+	switch h {
+	case "incident header", "incident title",
+		"incident overview",
+		"detection & query analysis", "detection and query analysis", "detection & analysis", "detection and analysis",
+		"indicators of compromise (iocs)", "indicators of compromise (ioc)", "indicators of compromise", "iocs", "ioc",
+		"containment & remediation", "containment and remediation", "containment & remediation steps", "containment and remediation steps":
+		return true
+	}
+	return false
+}
+
+func titleCaseHeading(h string) string {
+	h = strings.TrimSpace(h)
+	if h == "" {
+		return ""
+	}
+	runes := []rune(h)
+	runes[0] = []rune(strings.ToUpper(string(runes[0])))[0]
+	return string(runes)
 }
 
 func renderAssignments(cfg writeupConfig) (string, error) {
@@ -633,11 +772,16 @@ func renderCTF(cfg writeupConfig) string {
 // writeupConfig collects ticket and CTF state through the shared app readers
 // and wires link prefixes/templates for the rendered output.
 func (a *App) writeupConfigFor(templatesDir, assignmentPrefix, ctfPrefix string) writeupConfig {
+	reportPrefix := "../tickets/reports"
+	if assignmentPrefix != "" {
+		reportPrefix = "."
+	}
 	cfg := writeupConfig{
 		RepoRoot:             detectCodeRepoRoot(),
 		TemplatesDir:         templatesDir,
 		AssignmentLinkPrefix: assignmentPrefix,
 		CTFLinkPrefix:        ctfPrefix,
+		ReportLinkPrefix:     reportPrefix,
 	}
 	for _, loc := range a.assignmentLocations() {
 		p1, p2, ok := loadParts(loc.Dir)
@@ -664,6 +808,26 @@ func (a *App) writeupConfigFor(templatesDir, assignmentPrefix, ctfPrefix string)
 			item.SPLFile = filepath.Base(files[0])
 		}
 		cfg.Assignments = append(cfg.Assignments, item)
+	}
+	for _, loc := range a.reportLocations() {
+		p1, p2, ok := loadParts(loc.Dir)
+		if !ok {
+			continue
+		}
+		m := parseMeta(p1)
+		st := readStatus(loc.Dir)
+		_, incidentErr := os.Stat(incidentPath(loc.Dir))
+		cfg.Reports = append(cfg.Reports, standaloneReport{
+			ID:             m.ID,
+			Title:          m.Title,
+			Key:            loc.Key,
+			Status:         st.Status,
+			Submitted:      st.Submitted,
+			Screenshots:    ticketScreenshots(loc.Dir),
+			ReportBody:     p2,
+			ReportExists:   ticketHasReport(loc.Dir),
+			IncidentExists: incidentErr == nil,
+		})
 	}
 	if bank := a.ctf; bank != nil {
 		for _, n := range bank.order {

@@ -38,6 +38,23 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		js(w, map[string]any{"docs": s.app.WriteupDocs()}, 200)
 	case "/api/tickets":
 		js(w, s.app.ListTickets(), 200)
+	case "/api/reports":
+		js(w, s.app.ListReports(), 200)
+	case "/api/reports/create":
+		var in struct {
+			ID    string `json:"id"`
+			Title string `json:"title"`
+		}
+		if json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&in) != nil {
+			fail(w, 400, "bad json")
+			return
+		}
+		res, err := s.app.CreateReport(in.ID, in.Title)
+		if err != nil {
+			s.failErr(w, err)
+			return
+		}
+		js(w, res, 200)
 	case "/api/import":
 		b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
 		res, err := s.app.ImportTicket(string(b))

@@ -16,10 +16,14 @@ const BLOCK_PRESETS = [
   { type:'custom', label:'Custom markdown section', heading:'Custom section' }
 ];
 let tickets = [];
+let reports = [];
 let activeTab = 'all';
 let currentKey = null;
 let currentTicket = null;
-let mode = localStorage.getItem('spl-ticketing.mode.v1') === 'ctf' ? 'ctf' : 'assignments';
+let mode = (() => {
+  const saved = localStorage.getItem('spl-ticketing.mode.v1');
+  return saved === 'ctf' || saved === 'reports' ? saved : 'assignments';
+})();
 let ctfQuestions = [];
 let ctfScoreData = null;
 let ctfCurrent = null;

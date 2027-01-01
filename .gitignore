@@ -19,6 +19,7 @@ tickets/**
 
 # Generated write-ups live in the public writeups repo, not in the workspace.
 docs/WRITEUP.md
+docs/REPORTS_WRITEUP.md
 docs/CTF_WRITEUP.md
 
 # Local config / editor / OS files

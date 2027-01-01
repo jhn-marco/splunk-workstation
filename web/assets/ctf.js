@@ -127,7 +127,10 @@ function ctfBonusEligible() {
 }
 function applyCTFReportVisibility() {
   const isCTF = mode === 'ctf';
+  const isReports = mode === 'reports';
   $('workspace').classList.toggle('ctf-mode', isCTF);
+  $('workspace').classList.toggle('reports-mode', isReports);
+  $('briefPanel').style.display = isReports ? 'none' : '';
   $('reportPanel').style.display = !isCTF || ctfReportOpen ? '' : 'none';
   const btn = $('ctfReportToggleBtn');
   if (btn && isCTF) {

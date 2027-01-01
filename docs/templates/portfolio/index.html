@@ -310,6 +310,7 @@ a:hover{color:var(--blue-hover)}
       </div>
       <div class="seg" aria-label="Tracks">
         <button type="button" class="seg-btn active" data-track="tutorial">Splunk Tutorial</button>
+        <button type="button" class="seg-btn" data-track="reports">Incident Reports</button>
         <button type="button" class="seg-btn" data-track="botsv3">BOTSv3 CTF</button>
       </div>
       <div class="sidebar-links">
@@ -397,6 +398,12 @@ const tracks = {
     folder:'splunktutorial/assignments/', folderLabel:'Assignments',
     crumb:'Splunk Tutorial', title:'Tutorial write-up', panel:'Assignment write-up',
     sub:'Generated from the Buttercup Games assignments, reports, SPL queries, and screenshot evidence.'
+  },
+  reports: {
+    file:'reports/reports-write-up.md', base:'reports',
+    folder:'reports/', folderLabel:'Incident reports',
+    crumb:'Incident Reports', title:'Incident reports write-up', panel:'Incident reports write-up',
+    sub:'Generated from standalone incident reports, detection analysis, IOCs, containment, and evidence.'
   },
   botsv3: {
     file:'splunkbotsv3/botsv3-write-up.md', base:'splunkbotsv3',

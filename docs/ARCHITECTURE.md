@@ -7,11 +7,11 @@
 - `cmd/syncportfolio/main.go` — standalone CLI that loads `app.Config` and calls `App.SyncPortfolio()`.
 - `internal/app/` — the modular monolith core; all workspace state and file management live here.
   - `app.go` — `Config`, environment/path resolution (`LoadConfig`), `App` constructor (`New`), and CTF bank load status. No mutable package globals.
-  - `tickets.go` — owns `tickets/level-0?/*` files: ticket paths, metadata parsing, status, reports, SPL files, screenshots, imports/exports, and ticket operations.
+  - `tickets.go` — owns `tickets/level-0?/*` assignment tickets and `tickets/reports/<slug>/*` standalone incident reports: paths, metadata parsing, status, reports, SPL files, screenshots, imports/exports, and ticket operations.
   - `report.go` — block-based report model, legacy markdown parsing/rendering, and screenshot-reference cleanup.
   - `spl.go` — SPL extraction from report blocks and `.spl` files.
   - `ctf.go` — owns CTF bank loading, hints, scoring, `.ctf` progress, question views, and CTF operations.
-  - `writeup.go` — renders assignment/CTF markdown from data read through the shared ticket/CTF readers.
+  - `writeup.go` — renders assignment, standalone-report, and CTF markdown from data read through the shared ticket/CTF readers.
   - `publish.go` / `git.go` — owns `PORTFOLIO_DIR` mirroring/hydration, write-up publishing, and Git auto-commit/push.
   - `writeup_api.go` — loads generated write-up documents for the in-app viewer.
 - `internal/server/` — HTTP transport only.
@@ -32,8 +32,10 @@ Browser (localhost only, X-Requested-With guard)
    ├── GET  /assets/*             → embedded CSS/JS assets
    ├── GET  /api/writeups         → app.WriteupDocs() (generated write-ups for viewer)
    ├── GET  /api/tickets          → app.ListTickets() (scan tickets/level-0?/*)
+   ├── GET  /api/reports          → app.ListReports() (scan tickets/reports/*)
+   ├── POST /api/reports/create   → app.CreateReport(id, title)
    ├── POST /api/import|save|status|screenshot|report|delete
-   ├── GET  /files/<level>/<id>/screenshots/<nn.ext> → app.ScreenshotFile()
+   ├── GET  /files/<ticket-key>/screenshots/<nn.ext> → app.ScreenshotFile()
    └── /api/ctf/questions|question|hint|flag|reset
                                    │
                                    ├── app.CTFQuestions/... (read-only CSV bank, server memory)
@@ -50,6 +52,6 @@ Browser (localhost only, X-Requested-With guard)
 - **Optional report + bonus.** Solving requires only the flag. The 5-point technique bonus is awarded only when the saved report contains an SPL query or a technique explanation, so empty reports are never created or committed.
 - **Filesystem as source of truth.** Each ticket/question is a directory of plain files, so reports and evidence remain readable and diffable outside the app. Legacy combined `report.md` files are tolerated for backward compatibility. `internal/app/tickets.go` and `internal/app/ctf.go` own the ticket/CTF file layouts, and portfolio sync mirrors allowlisted evidence through those layouts.
 - **Single owner for file layouts.** Ticket folders, CTF progress, and portfolio mirror allowlists are implemented once in `app`; write-up rendering reuses the same readers instead of parsing files separately.
-- **Git automation & live write-ups.** `gitCommitTicket` holds `App.gitMu`, stages only the ticket path in the working repo, commits, and pushes the current branch (`GIT_TERMINAL_PROMPT=0`). Folders with no tracked files in the workspace repo (CTF questions) skip that workspace commit and proceed directly to the portfolio sync. It then calls `syncPortfolioLocked`, which regenerates the two portfolio write-ups with `assignments/` and `ctf/` link prefixes, mirrors allowlisted evidence (`assignment.md`, `report.md`, `*.spl`, `screenshots/*`, with deletions pruned), copies `index.html`, `README.md`, `tutorialdata.zip`, and `questions.csv` (prompts only), and commits/pushes the sibling public repo. Closed assignments and all saved CTF questions (solved or not) are mirrored; open assignments are skipped. Failures in either repo are returned to the client as `git_warning` rather than aborting the request.
+- **Git automation & live write-ups.** `gitCommitTicket` holds `App.gitMu`, stages only the ticket path in the working repo, commits, and pushes the current branch (`GIT_TERMINAL_PROMPT=0`). Folders with no tracked files in the workspace repo (CTF questions and standalone reports) skip that workspace commit and proceed directly to the portfolio sync. It then calls `syncPortfolioLocked`, which regenerates the three portfolio write-ups with `assignments/`, `.` (inside `reports/`), and `ctf/` link prefixes, mirrors allowlisted evidence (`assignment.md`/`incident.md`, `report.md`, `*.spl`, `screenshots/*`, with deletions pruned), copies `index.html`, `README.md`, `tutorialdata.zip`, and `questions.csv` (prompts only), and commits/pushes the sibling public repo. Closed assignments, closed standalone reports, and all saved CTF questions (solved or not) are mirrored; open assignments and open reports are skipped. Failures in either repo are returned to the client as `git_warning` rather than aborting the request.
 - **Publishing boundary.** `PORTFOLIO_DIR` defaults to `../writeups` (`PORTFOLIO_AUTO_SYNC=0` disables sync). Code and `ctf_answers.csv`/`ctf_hints.csv` are never mirrored; the generated write-ups expose status/hints-revealed effects without leaking secrets.
 - **Local-only binding.** The server listens on `127.0.0.1` and rejects non-local `Host` headers and CSRF-style cross-site POSTs.
